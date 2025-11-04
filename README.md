@@ -225,9 +225,9 @@ Simplified clean architecture:
 
 ## 🔧 Configuration
 
-Templates are stored in `.feature_maker_templates.json.json` in your project root. You can manually edit this file or use the CLI commands.
+Templates are stored in `.feature_maker_templates.json` in your project root. You can manually edit this file or use the CLI commands.
 
-**Example `.feature_maker_templates.json.json`:**
+**Example `.feature_maker_templates.json`:**
 
 ```json
 {

@@ -85,7 +85,7 @@ ${CliColors.yellow('Tips:')}
   • It will be replaced with your chosen state management folder
   • Feature files are created in: lib/features/<feature_name>/
 
-${CliColors.dim('Templates are saved in: .feature_maker_templates.json.json')}
+${CliColors.dim('Templates are saved in: .feature_maker_templates.json')}
   ''');
   }
 

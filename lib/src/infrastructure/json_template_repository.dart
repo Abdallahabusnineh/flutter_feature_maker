@@ -41,7 +41,7 @@ class JsonTemplateRepository implements ITemplateRepository {
   };
 
   JsonTemplateRepository({
-    this.templatesFilePath = '.feature_maker_templates.json.json',
+    this.templatesFilePath = '.feature_maker_templates.json',
   });
 
   @override
