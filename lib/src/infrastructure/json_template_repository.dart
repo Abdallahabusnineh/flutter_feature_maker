@@ -1,0 +1,121 @@
+import 'dart:convert';
+import 'dart:io';
+
+import '../domain/entities/template.dart';
+import '../domain/repositories/i_template_repository.dart';
+
+/// JSON file-based template repository
+class JsonTemplateRepository implements ITemplateRepository {
+  final String templatesFilePath;
+  
+  // Built-in templates with state management placeholder
+  static const Map<String, List<String>> _builtInTemplates = {
+    'Clean': [
+      'domain/entities',
+      'domain/repositories',
+      'domain/usecases',
+      'data/datasources',
+      'data/models',
+      'data/repositories',
+      '{STATE_MANAGEMENT}',
+      'presentation/screens',
+      'presentation/widgets',
+    ],
+    'MVC': [
+      'models',
+      'views',
+      '{STATE_MANAGEMENT}',
+    ],
+    'MVVM': [
+      'models',
+      'views',
+      '{STATE_MANAGEMENT}',
+    ],
+    'CLEAN_SIMPLE': [
+      'data/models',
+      'data/repository',
+      '{STATE_MANAGEMENT}',
+      'presentation/screens',
+      'presentation/widgets',
+    ],
+  };
+
+  JsonTemplateRepository({
+    this.templatesFilePath = '.feature_templates.json',
+  });
+
+  @override
+  List<Template> getBuiltInTemplates() {
+    return _builtInTemplates.entries
+        .map(
+          (entry) => Template(
+            name: entry.key,
+            folders: List<String>.from(entry.value),
+            isBuiltIn: true,
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<Map<String, Template>> loadCustomTemplates() async {
+    final file = File(templatesFilePath);
+    if (!await file.exists()) {
+      return {};
+    }
+
+    try {
+      final content = await file.readAsString();
+      final json = jsonDecode(content) as Map<String, dynamic>;
+      
+      return json.map(
+        (key, value) => MapEntry(
+          key,
+          Template(
+            name: key,
+            folders: List<String>.from(value as List<dynamic>),
+            isBuiltIn: false,
+          ),
+        ),
+      );
+    } catch (e) {
+      // Return empty map if file is corrupted
+      return {};
+    }
+  }
+
+  @override
+  Future<void> saveTemplate(Template template) async {
+    final customTemplates = await loadCustomTemplates();
+    customTemplates[template.name] = template;
+
+    final Map<String, List<String>> jsonMap = customTemplates.map(
+      (key, value) => MapEntry(key, value.folders),
+    );
+
+    final file = File(templatesFilePath);
+    final json = jsonEncode(jsonMap);
+    await file.writeAsString(json);
+  }
+
+  @override
+  Future<bool> templateExists(String name) async {
+    // Check built-in templates
+    if (_builtInTemplates.containsKey(name)) {
+      return true;
+    }
+
+    // Check custom templates
+    final customTemplates = await loadCustomTemplates();
+    return customTemplates.containsKey(name);
+  }
+
+  @override
+  Future<List<Template>> getAllTemplates() async {
+    final builtIn = getBuiltInTemplates();
+    final custom = await loadCustomTemplates();
+    
+    return [...builtIn, ...custom.values];
+  }
+}
+

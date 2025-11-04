@@ -1,0 +1,210 @@
+import 'package:path/path.dart' as p;
+
+import '../domain/entities/state_management_option.dart';
+import '../domain/entities/template.dart';
+import 'colors.dart';
+
+/// Handles formatted output to the terminal
+class CliPrinter {
+  /// Print success message
+  void success(String message) {
+    print(CliColors.boldGreen('✅ $message'));
+  }
+
+  /// Print error message
+  void error(String message) {
+    print(CliColors.boldRed('❌ $message'));
+  }
+
+  /// Print warning message
+  void warning(String message) {
+    print(CliColors.yellow('⚠️  $message'));
+  }
+
+  /// Print info message
+  void info(String message) {
+    print(CliColors.blue('ℹ️  $message'));
+  }
+
+  /// Print section header
+  void header(String message) {
+    print('\n${CliColors.boldGreen(message)}\n');
+  }
+
+  /// Print a colored path
+  void pathCreated(String path) {
+    print('${CliColors.green("✅ Created: ")}${_colorizePath(path)}');
+  }
+
+  /// Print path that already exists
+  void pathExists(String path) {
+    print('${CliColors.yellow("⚠️  Already exists: ")}${_colorizePath(path)}');
+  }
+
+  /// Print file created
+  void fileCreated(String path, String type) {
+    print('${CliColors.blue("📝 Created $type: ")}${_colorizePath(path)}');
+  }
+
+  /// Print help message
+  void printHelp() {
+    print('''
+${CliColors.boldGreen('🚀 Flutter Feature Maker CLI')}
+
+${CliColors.yellow('Usage:')}
+  feature_maker <command>
+
+${CliColors.yellow('Commands:')}
+  ${CliColors.boldGreen('create')}                     Generate a new feature using a template
+  ${CliColors.boldGreen('save-template')}              Create and save a custom folder structure template
+  ${CliColors.boldGreen('list-templates')}             Show all available templates (built-in + custom)
+  ${CliColors.boldGreen('list-state-management')}      Show all available state management options
+  ${CliColors.boldGreen('help')}                       Show this help message
+
+${CliColors.yellow('Examples:')}
+  feature_maker create
+  feature_maker save-template
+  feature_maker list-templates
+  feature_maker list-state-management
+
+${CliColors.yellow('State Management Options:')}
+  • bloc      - BLoC pattern
+  • cubit     - Cubit (simplified BLoC)
+  • provider  - Provider package
+  • riverpod  - Riverpod package
+  • getx      - GetX framework
+
+${CliColors.yellow('Built-in Templates:')}
+  • Clean         - Full clean architecture
+  • MVC           - Model View Controller
+  • MVVM          - Model View ViewModel
+  • CLEAN_SIMPLE  - Simplified clean architecture
+
+${CliColors.yellow('Tips:')}
+  • Use {STATE_MANAGEMENT} placeholder in custom templates
+  • It will be replaced with your chosen state management folder
+  • Feature files are created in: lib/features/<feature_name>/
+
+${CliColors.dim('Templates are saved in: .feature_templates.json')}
+  ''');
+  }
+
+  /// Print list of templates
+  void printTemplates(List<Template> builtIn, List<Template> custom) {
+    header('📚 All Available Templates:');
+
+    if (builtIn.isNotEmpty) {
+      print(CliColors.yellow('🔵 Built-in Templates:'));
+      for (final template in builtIn) {
+        _printTemplate(template);
+      }
+      print('');
+    }
+
+    if (custom.isNotEmpty) {
+      print(CliColors.yellow('🟢 Custom Saved Templates:'));
+      for (final template in custom) {
+        _printTemplate(template);
+      }
+    }
+
+    if (builtIn.isEmpty && custom.isEmpty) {
+      warning('No templates found');
+    }
+  }
+
+  void _printTemplate(Template template) {
+    print(CliColors.green('   ✓ ${template.name}'));
+    for (final folder in template.folders) {
+      if (folder == '{STATE_MANAGEMENT}') {
+        print(CliColors.dim(
+          '      • {STATE_MANAGEMENT} (will be replaced with your choice)',
+        ));
+      } else {
+        print('      • $folder');
+      }
+    }
+    print('');
+  }
+
+  /// Print list of state management options
+  void printStateManagementOptions(List<StateManagementOption> options) {
+    header('🎯 Available State Management Options:');
+    for (final option in options) {
+      print(CliColors.green('   ✓ ${option.name}'));
+      print('      → Folder: ${option.folderName}');
+      print(CliColors.dim('      → ${option.description}\n'));
+    }
+  }
+
+  /// Print numbered list of templates for selection
+  void printTemplateSelection(List<Template> templates) {
+    print(CliColors.yellow('📚 Available templates:'));
+    
+    final builtIn = templates.where((t) => t.isBuiltIn).toList();
+    final custom = templates.where((t) => !t.isBuiltIn).toList();
+
+    if (builtIn.isNotEmpty) {
+      print(CliColors.blue('   Built-in:'));
+      for (var i = 0; i < templates.length; i++) {
+        if (templates[i].isBuiltIn) {
+          print('   ${i + 1}. ${CliColors.boldGreen(templates[i].name)}');
+        }
+      }
+    }
+
+    if (custom.isNotEmpty) {
+      print(CliColors.blue('\n   Custom:'));
+      for (var i = 0; i < templates.length; i++) {
+        if (!templates[i].isBuiltIn) {
+          print('   ${i + 1}. ${CliColors.green(templates[i].name)}');
+        }
+      }
+    }
+  }
+
+  /// Print numbered list of state management options
+  void printStateManagementSelection(List<StateManagementOption> options) {
+    print(CliColors.yellow('🎯 Select State Management:'));
+    for (var i = 0; i < options.length; i++) {
+      print('   ${i + 1}. ${CliColors.boldGreen(options[i].name)}');
+    }
+  }
+
+  /// Print saved template confirmation
+  void printTemplateSaved(String name, List<String> folders) {
+    print('');
+    success('Template "$name" saved successfully!');
+    print(CliColors.green('📋 Folders:'));
+    for (final folder in folders) {
+      print('   • $folder');
+    }
+  }
+
+  /// Print feature creation completion
+  void printFeatureComplete(String featureName, String stateManagement) {
+    print('');
+    print(CliColors.boldGreen(
+      '✨ Flutter feature "$featureName" created successfully with $stateManagement!',
+    ));
+  }
+
+  /// Colorize a file path
+  String _colorizePath(String path) {
+    final parts = p.split(path);
+    final coloredParts = parts.map((segment) {
+      final lower = segment.toLowerCase();
+      if (lower == 'features' ||
+          lower == 'data' ||
+          lower == 'presentation' ||
+          lower == 'domain') {
+        return CliColors.green(segment);
+      } else {
+        return CliColors.reset(segment);
+      }
+    }).toList();
+
+    return coloredParts.join(p.separator);
+  }
+}
+

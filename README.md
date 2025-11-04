@@ -1,16 +1,378 @@
-# flutter_feature_maker
+# Flutter Feature Maker 🚀
 
-A new Flutter project.
+A powerful, production-ready CLI tool for generating Flutter feature structures using clean architecture principles and built-in templates.
 
-## Getting Started
+## ✨ Features
 
-This project is a starting point for a Flutter application.
+- 🏗️ **Clean Architecture**: Built with SOLID principles and separation of concerns
+- 📦 **Built-in Templates**: Pre-configured templates for Clean, MVC, MVVM, and Clean Simple architectures
+- 🎨 **Custom Templates**: Create and save your own folder structure templates
+- 🎯 **State Management Support**: Built-in support for BLoC, Cubit, Provider, Riverpod, and GetX
+- 🎨 **Beautiful CLI**: Colored output with clear progress indicators
+- 🔄 **Smart Placeholders**: Use `{STATE_MANAGEMENT}` to dynamically inject state management folders
+- 📝 **Auto-generated Files**: Automatically creates screen files with boilerplate code
 
-A few resources to get you started if this is your first Flutter project:
+## 🏛️ Architecture
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+This tool follows clean architecture with four distinct layers:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```
+lib/
+├── src/
+│   ├── domain/              # Business logic layer
+│   │   ├── entities/        # Core business entities
+│   │   └── repositories/    # Repository interfaces
+│   ├── infrastructure/      # External implementations
+│   │   ├── file_system_impl.dart
+│   │   ├── json_template_repository.dart
+│   │   ├── terminal_input_impl.dart
+│   │   └── state_management_registry.dart
+│   ├── application/         # Use cases & services
+│   │   ├── create_feature_service.dart
+│   │   ├── save_template_service.dart
+│   │   ├── list_templates_service.dart
+│   │   └── list_state_management_service.dart
+│   ├── cli/                 # Presentation layer
+│   │   ├── commands/        # Command implementations
+│   │   ├── colors.dart      # Terminal color utilities
+│   │   ├── printer.dart     # Output formatting
+│   │   └── command_runner.dart
+│   └── utils/               # Shared utilities
+bin/
+└── feature_maker.dart       # Entry point
+```
+
+## 📦 Installation
+
+### Global Installation
+
+```bash
+# Clone the repository
+git clone <repository-url>
+cd flutter_feature_maker
+
+# Activate the package globally
+dart pub global activate --source path .
+```
+
+### Local Installation
+
+```bash
+# Add to pubspec.yaml
+dependencies:
+  flutter_feature_maker:
+    path: /path/to/flutter_feature_maker
+
+# Run pub get
+flutter pub get
+```
+
+## 🚀 Usage
+
+### Create a Feature
+
+Generate a new feature using a template:
+
+```bash
+feature_maker create
+```
+
+The tool will guide you through:
+
+1. Selecting a template (built-in or custom)
+2. Choosing state management (bloc, cubit, provider, riverpod, getx)
+3. Entering the feature name
+
+**Example:**
+
+```bash
+$ feature_maker create
+
+📚 Available templates:
+   Built-in:
+   1. Clean
+   2. MVC
+   3. MVVM
+   4. CLEAN_SIMPLE
+
+📝 Enter template name (or number): 1
+
+🎯 Select State Management:
+   1. bloc
+   2. cubit
+   3. provider
+   4. riverpod
+   5. getx
+
+📝 Enter state management (name or number): bloc
+
+🎯 Enter feature name: Authentication
+
+✅ Created: lib/features/authentication/domain/entities
+✅ Created: lib/features/authentication/domain/repositories
+...
+✨ Flutter feature "authentication" created successfully with bloc!
+```
+
+### Save Custom Template
+
+Create and save your own template:
+
+```bash
+feature_maker save-template
+```
+
+**Example:**
+
+```bash
+$ feature_maker save-template
+
+📝 Enter template name: MyCustomTemplate
+
+📁 Enter folder paths (relative, press Enter twice to finish):
+Examples: data/models, presentation/screens, {STATE_MANAGEMENT}
+> core/models
+> core/services
+> {STATE_MANAGEMENT}
+> ui/screens
+> ui/widgets
+>
+
+✅ Template "MyCustomTemplate" saved successfully!
+📋 Folders:
+   • core/models
+   • core/services
+   • {STATE_MANAGEMENT}
+   • ui/screens
+   • ui/widgets
+```
+
+### List Templates
+
+View all available templates:
+
+```bash
+feature_maker list-templates
+```
+
+### List State Management Options
+
+View all state management options:
+
+```bash
+feature_maker list-state-management
+```
+
+### Help
+
+Display help information:
+
+```bash
+feature_maker help
+```
+
+## 🎯 Built-in Templates
+
+### Clean Architecture
+
+Full clean architecture with all layers:
+
+- `domain/entities`
+- `domain/repositories`
+- `domain/usecases`
+- `data/datasources`
+- `data/models`
+- `data/repositories`
+- `{STATE_MANAGEMENT}`
+- `presentation/screens`
+- `presentation/widgets`
+
+### MVC
+
+Model-View-Controller pattern:
+
+- `models`
+- `views`
+- `{STATE_MANAGEMENT}`
+
+### MVVM
+
+Model-View-ViewModel pattern:
+
+- `models`
+- `views`
+- `{STATE_MANAGEMENT}`
+
+### CLEAN_SIMPLE
+
+Simplified clean architecture:
+
+- `data/models`
+- `data/repository`
+- `{STATE_MANAGEMENT}`
+- `presentation/screens`
+- `presentation/widgets`
+
+## 🎨 State Management Options
+
+| Name         | Folder        | Description                              |
+| ------------ | ------------- | ---------------------------------------- |
+| **bloc**     | `bloc`        | BLoC pattern with event/state/bloc files |
+| **cubit**    | `cubit`       | Cubit (simplified BLoC)                  |
+| **provider** | `providers`   | Provider package                         |
+| **riverpod** | `riverpods`   | Riverpod package                         |
+| **getx**     | `controllers` | GetX framework                           |
+
+## 🔧 Configuration
+
+Templates are stored in `.feature_templates.json` in your project root. You can manually edit this file or use the CLI commands.
+
+**Example `.feature_templates.json`:**
+
+```json
+{
+  "MyTemplate": [
+    "core/models",
+    "core/services",
+    "{STATE_MANAGEMENT}",
+    "ui/screens"
+  ]
+}
+```
+
+## 📝 Generated Files
+
+### Screen File
+
+The tool automatically generates a basic screen file:
+
+```dart
+import 'package:flutter/material.dart';
+
+class AuthenticationScreen extends StatelessWidget {
+  const AuthenticationScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: Text('AuthenticationScreen'),
+      ),
+    );
+  }
+}
+```
+
+### BLoC Files
+
+When using BLoC, three files are created:
+
+- `feature_name_bloc.dart`
+- `feature_name_event.dart`
+- `feature_name_state.dart`
+
+## 🎨 Naming Conventions
+
+- **Folders & Files**: `snake_case` (e.g., `authentication_screen.dart`)
+- **Classes**: `PascalCase` (e.g., `AuthenticationScreen`)
+- **Feature Path**: `lib/features/<feature_name>/`
+
+## 🔄 Placeholder System
+
+Use `{STATE_MANAGEMENT}` as a placeholder in your templates. It will be automatically replaced with the correct state management folder based on your selection:
+
+```
+{STATE_MANAGEMENT} → presentation/bloc
+{STATE_MANAGEMENT} → presentation/cubit
+{STATE_MANAGEMENT} → presentation/providers
+{STATE_MANAGEMENT} → presentation/riverpods
+{STATE_MANAGEMENT} → presentation/controllers
+```
+
+## 🛠️ Development
+
+### Project Structure
+
+```
+flutter_feature_maker/
+├── bin/
+│   └── feature_maker.dart          # Entry point
+├── lib/
+│   └── src/
+│       ├── domain/                 # Domain layer
+│       ├── infrastructure/         # Infrastructure layer
+│       ├── application/            # Application layer
+│       ├── cli/                    # CLI layer
+│       └── utils/                  # Utilities
+├── pubspec.yaml
+└── README.md
+```
+
+### Running Tests
+
+```bash
+flutter test
+```
+
+### Code Quality
+
+The project follows Flutter's recommended lints and maintains clean architecture principles.
+
+## 🎯 Design Decisions
+
+### 1. Clean Architecture
+
+- **Why**: Ensures maintainability, testability, and scalability
+- **Benefit**: Easy to extend with new features without breaking existing code
+
+### 2. Dependency Injection
+
+- **Why**: Loose coupling between layers
+- **Benefit**: Easy to test and swap implementations
+
+### 3. Command Pattern
+
+- **Why**: Each command is isolated and follows single responsibility
+- **Benefit**: Easy to add new commands without modifying existing code
+
+### 4. Repository Pattern
+
+- **Why**: Abstracts data source operations
+- **Benefit**: Can easily switch from JSON to database storage
+
+### 5. Strategy Pattern (State Management)
+
+- **Why**: Flexible state management selection
+- **Benefit**: Easy to add new state management options
+
+## 🚀 Future Enhancements
+
+- [ ] Support for multiple file generation templates
+- [ ] Interactive template editor
+- [ ] Template sharing via GitHub
+- [ ] Integration with CI/CD pipelines
+- [ ] Template validation and linting
+- [ ] Support for custom file content templates
+- [ ] Export/import template collections
+
+## 📄 License
+
+MIT License - feel free to use this tool in your projects!
+
+## 🤝 Contributing
+
+Contributions are welcome! Please follow these steps:
+
+1. Fork the repository
+2. Create a feature branch
+3. Follow the clean architecture pattern
+4. Write tests for new features
+5. Submit a pull request
+
+## 📞 Support
+
+For issues, questions, or suggestions, please open an issue on the GitHub repository.
+
+---
+
+**Made with ❤️ for the Flutter community**

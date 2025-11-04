@@ -1,0 +1,97 @@
+import 'dart:io';
+
+import '../application/create_feature_service.dart';
+import '../application/list_state_management_service.dart';
+import '../application/list_templates_service.dart';
+import '../application/save_template_service.dart';
+import '../domain/repositories/i_file_system.dart';
+import '../domain/repositories/i_template_repository.dart';
+import '../domain/repositories/i_user_input.dart';
+import 'commands/base_command.dart';
+import 'commands/create_command.dart';
+import 'commands/help_command.dart';
+import 'commands/list_state_management_command.dart';
+import 'commands/list_templates_command.dart';
+import 'commands/save_template_command.dart';
+import 'printer.dart';
+
+/// Main command runner for the CLI
+class CommandRunner {
+  final IUserInput userInput;
+  final ITemplateRepository templateRepository;
+  final IFileSystem fileSystem;
+  final CliPrinter printer;
+
+  CommandRunner({
+    required this.userInput,
+    required this.templateRepository,
+    required this.fileSystem,
+    required this.printer,
+  });
+
+  /// Run a command based on arguments
+  Future<void> run(List<String> args) async {
+    if (args.isEmpty) {
+      printer.printHelp();
+      exit(1);
+    }
+
+    final commandName = args[0];
+
+    try {
+      final command = _createCommand(commandName);
+      
+      if (command == null) {
+        printer.error('Unknown command: $commandName');
+        printer.printHelp();
+        exit(1);
+      }
+
+      await command.execute();
+    } catch (e) {
+      printer.error('Error: $e');
+      exit(1);
+    }
+  }
+
+  BaseCommand? _createCommand(String commandName) {
+    switch (commandName) {
+      case 'create':
+        return CreateCommand(
+          printer: printer,
+          userInput: userInput,
+          templatesService: ListTemplatesService(repository: templateRepository),
+          stateManagementService: ListStateManagementService(),
+          createFeatureService: CreateFeatureService(fileSystem: fileSystem),
+        );
+
+      case 'save-template':
+        return SaveTemplateCommand(
+          printer: printer,
+          userInput: userInput,
+          saveTemplateService: SaveTemplateService(repository: templateRepository),
+        );
+
+      case 'list-templates':
+        return ListTemplatesCommand(
+          printer: printer,
+          templatesService: ListTemplatesService(repository: templateRepository),
+        );
+
+      case 'list-state-management':
+        return ListStateManagementCommand(
+          printer: printer,
+          stateManagementService: ListStateManagementService(),
+        );
+
+      case 'help':
+      case '--help':
+      case '-h':
+        return HelpCommand(printer: printer);
+
+      default:
+        return null;
+    }
+  }
+}
+
