@@ -85,7 +85,7 @@ ${CliColors.yellow('Tips:')}
   • It will be replaced with your chosen state management folder
   • Feature files are created in: lib/features/<feature_name>/
 
-${CliColors.dim('Templates are saved in: .feature_templates.json')}
+${CliColors.dim('Templates are saved in: .feature_maker_templates.json.json')}
   ''');
   }
 
@@ -140,7 +140,7 @@ ${CliColors.dim('Templates are saved in: .feature_templates.json')}
   /// Print numbered list of templates for selection
   void printTemplateSelection(List<Template> templates) {
     print(CliColors.yellow('📚 Available templates:'));
-    
+
     final builtIn = templates.where((t) => t.isBuiltIn).toList();
     final custom = templates.where((t) => !t.isBuiltIn).toList();
 
@@ -207,4 +207,3 @@ ${CliColors.dim('Templates are saved in: .feature_templates.json')}
     return coloredParts.join(p.separator);
   }
 }
-

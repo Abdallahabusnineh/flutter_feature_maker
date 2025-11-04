@@ -7,7 +7,7 @@ import '../domain/repositories/i_template_repository.dart';
 /// JSON file-based template repository
 class JsonTemplateRepository implements ITemplateRepository {
   final String templatesFilePath;
-  
+
   // Built-in templates with state management placeholder
   static const Map<String, List<String>> _builtInTemplates = {
     'Clean': [
@@ -41,7 +41,7 @@ class JsonTemplateRepository implements ITemplateRepository {
   };
 
   JsonTemplateRepository({
-    this.templatesFilePath = '.feature_templates.json',
+    this.templatesFilePath = '.feature_maker_templates.json.json',
   });
 
   @override
@@ -67,7 +67,7 @@ class JsonTemplateRepository implements ITemplateRepository {
     try {
       final content = await file.readAsString();
       final json = jsonDecode(content) as Map<String, dynamic>;
-      
+
       return json.map(
         (key, value) => MapEntry(
           key,
@@ -114,8 +114,7 @@ class JsonTemplateRepository implements ITemplateRepository {
   Future<List<Template>> getAllTemplates() async {
     final builtIn = getBuiltInTemplates();
     final custom = await loadCustomTemplates();
-    
+
     return [...builtIn, ...custom.values];
   }
 }
-
