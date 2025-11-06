@@ -103,6 +103,9 @@ class $screenClassName extends StatelessWidget {
         await _createBlocEventFile(basePath, feature.snakeCaseName);
         await _createBlocStateFile(basePath, feature.snakeCaseName);
       }
+      if (feature.stateManagement.name == 'cubit') {
+        await _createCubitStateFile(basePath, feature.snakeCaseName);
+      }
     } catch (_) {
       // State management folder might not exist in template, silently skip
     }
@@ -135,6 +138,14 @@ class $screenClassName extends StatelessWidget {
     }
   }
 
+  Future<void> _createCubitStateFile(
+      String basePath, String featureName) async {
+    final filePath = p.join(basePath, '${featureName}_state.dart');
+    if (!await fileSystem.fileExists(filePath)) {
+      await fileSystem.writeFile(filePath, '');
+    }
+  }
+
   String _getStateFileName(
     String featureName,
     StateManagementOption stateManagement,
@@ -146,13 +157,12 @@ class $screenClassName extends StatelessWidget {
         return '${featureName}_cubit.dart';
       default:
         // Remove plural 's' if exists
-        final singular =
-            stateManagement.folderName.endsWith('s')
-                ? stateManagement.folderName.substring(
-                  0,
-                  stateManagement.folderName.length - 1,
-                )
-                : stateManagement.folderName;
+        final singular = stateManagement.folderName.endsWith('s')
+            ? stateManagement.folderName.substring(
+                0,
+                stateManagement.folderName.length - 1,
+              )
+            : stateManagement.folderName;
         return '${featureName}_$singular.dart';
     }
   }
