@@ -117,4 +117,32 @@ class JsonTemplateRepository implements ITemplateRepository {
 
     return [...builtIn, ...custom.values];
   }
+
+  @override
+  Future<void> deleteTemplate(String name) async {
+    // Check if it's a built-in template
+    if (_builtInTemplates.containsKey(name)) {
+      throw Exception('Cannot delete built-in template: $name');
+    }
+
+    // Load custom templates
+    final customTemplates = await loadCustomTemplates();
+
+    // Check if template exists
+    if (!customTemplates.containsKey(name)) {
+      throw Exception('Template not found: $name');
+    }
+
+    // Remove the template
+    customTemplates.remove(name);
+
+    // Save updated templates
+    final Map<String, List<String>> jsonMap = customTemplates.map(
+      (key, value) => MapEntry(key, value.folders),
+    );
+
+    final file = File(templatesFilePath);
+    final json = jsonEncode(jsonMap);
+    await file.writeAsString(json);
+  }
 }

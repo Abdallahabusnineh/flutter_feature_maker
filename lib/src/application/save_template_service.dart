@@ -1,5 +1,6 @@
 import '../domain/entities/template.dart';
 import '../domain/repositories/i_template_repository.dart';
+import '../utils/path_validator.dart';
 
 /// Service for saving custom templates
 class SaveTemplateService {
@@ -27,14 +28,30 @@ class SaveTemplateService {
     return repository.templateExists(name);
   }
 
+  /// Validate individual folder path
+  String? validateFolderPath(String path) {
+    return PathValidator.validatePath(path);
+  }
+
+  /// Detect duplicate paths in the folder list
+  List<String> detectDuplicatePaths(List<String> folders) {
+    return PathValidator.detectDuplicates(folders);
+  }
+
   /// Validate folder paths
-  String? validateFolders(List<String> folders) {
+  Map<String, String> validateFolders(List<String> folders) {
+    final errors = <String, String>{};
+
     if (folders.isEmpty) {
-      return 'At least one folder path is required';
+      errors['general'] = 'At least one folder path is required';
+      return errors;
     }
 
-    // Additional validation can be added here
-    return null;
+    // Validate each path
+    final pathErrors = PathValidator.validatePaths(folders);
+    errors.addAll(pathErrors);
+
+    return errors;
   }
 
   /// Save a new template
@@ -48,4 +65,3 @@ class SaveTemplateService {
     await repository.saveTemplate(template);
   }
 }
-

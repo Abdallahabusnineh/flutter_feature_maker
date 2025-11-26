@@ -8,6 +8,9 @@ abstract class ITemplateRepository {
   /// Save a custom template
   Future<void> saveTemplate(Template template);
 
+  /// Delete a custom template by name
+  Future<void> deleteTemplate(String name);
+
   /// Check if a template name already exists
   Future<bool> templateExists(String name);
 
@@ -17,4 +20,3 @@ abstract class ITemplateRepository {
   /// Get built-in templates
   List<Template> getBuiltInTemplates();
 }
-

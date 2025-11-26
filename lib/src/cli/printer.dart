@@ -58,6 +58,8 @@ ${CliColors.yellow('Commands:')}
   ${CliColors.boldGreen('create')}                     Generate a new feature using a template
   ${CliColors.boldGreen('save-template')}              Create and save a custom folder structure template
   ${CliColors.boldGreen('list-templates')}             Show all available templates (built-in + custom)
+  ${CliColors.boldGreen('show-template')}              Show detailed information about a template
+  ${CliColors.boldGreen('delete-template')}            Delete a custom template
   ${CliColors.boldGreen('list-state-management')}      Show all available state management options
   ${CliColors.boldGreen('help')}                       Show this help message
 
@@ -65,6 +67,8 @@ ${CliColors.yellow('Examples:')}
   feature_maker create
   feature_maker save-template
   feature_maker list-templates
+  feature_maker show-template
+  feature_maker delete-template
   feature_maker list-state-management
 
 ${CliColors.yellow('State Management Options:')}
@@ -187,6 +191,81 @@ ${CliColors.dim('Templates are saved in: .feature_maker_templates.json')}
     print(CliColors.boldGreen(
       '✨ Flutter feature "$featureName" created successfully with $stateManagement!',
     ));
+  }
+
+  /// Print detailed template information
+  void printTemplateDetails(Template template) {
+    print(CliColors.boldGreen('📋 Template Details: "${template.name}"'));
+    print('');
+
+    // Template type
+    final type = template.isBuiltIn ? 'Built-in' : 'Custom';
+    final typeColor = template.isBuiltIn ? CliColors.blue : CliColors.green;
+    print('${CliColors.yellow('Type:')} ${typeColor(type)}');
+
+    // Folder count
+    print('${CliColors.yellow('Total Folders:')} ${template.folders.length}');
+
+    // State management usage
+    final hasPlaceholder =
+        template.folders.any((f) => f.contains('{STATE_MANAGEMENT}'));
+    final smStatus =
+        hasPlaceholder ? CliColors.green('Yes ✓') : CliColors.dim('No ✗');
+    print('${CliColors.yellow('Uses State Management:')} $smStatus');
+
+    print('');
+    print(CliColors.yellow('Folder Structure:'));
+    print(CliColors.dim('lib/features/{feature_name}/'));
+
+    // Group folders by top-level directory
+    final grouped = <String, List<String>>{};
+    for (final folder in template.folders) {
+      final parts = folder.split('/');
+      final topLevel = parts[0];
+      if (!grouped.containsKey(topLevel)) {
+        grouped[topLevel] = [];
+      }
+      if (parts.length > 1) {
+        grouped[topLevel]!.add(parts.sublist(1).join('/'));
+      }
+    }
+
+    // Print tree structure
+    final keys = grouped.keys.toList();
+    for (var i = 0; i < keys.length; i++) {
+      final key = keys[i];
+      final isLast = i == keys.length - 1;
+      final prefix = isLast ? '└── ' : '├── ';
+
+      if (key == '{STATE_MANAGEMENT}') {
+        print(
+            '$prefix${CliColors.yellow('{state_management}/')}  ${CliColors.dim('← Will be replaced')}');
+      } else {
+        print('$prefix${CliColors.cyan(key)}/');
+      }
+
+      final subFolders = grouped[key]!;
+      for (var j = 0; j < subFolders.length; j++) {
+        final subFolder = subFolders[j];
+        final subIsLast = j == subFolders.length - 1;
+        final subPrefix = isLast ? '    ' : '│   ';
+        final subMarker = subIsLast ? '└── ' : '├── ';
+
+        if (subFolder.contains('{STATE_MANAGEMENT}')) {
+          print(
+              '$subPrefix$subMarker${CliColors.yellow(subFolder)}  ${CliColors.dim('← Will be replaced')}');
+        } else {
+          print('$subPrefix$subMarker${CliColors.cyan(subFolder)}/');
+        }
+      }
+    }
+
+    print('');
+    print(CliColors.dim('Example output: lib/features/authentication/'));
+    if (hasPlaceholder) {
+      print(CliColors.dim(
+          'Note: {STATE_MANAGEMENT} will be replaced with your chosen state management folder'));
+    }
   }
 
   /// Colorize a file path

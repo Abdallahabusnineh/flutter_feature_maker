@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../application/create_feature_service.dart';
+import '../application/delete_template_service.dart';
 import '../application/list_state_management_service.dart';
 import '../application/list_templates_service.dart';
 import '../application/save_template_service.dart';
@@ -9,10 +10,12 @@ import '../domain/repositories/i_template_repository.dart';
 import '../domain/repositories/i_user_input.dart';
 import 'commands/base_command.dart';
 import 'commands/create_command.dart';
+import 'commands/delete_template_command.dart';
 import 'commands/help_command.dart';
 import 'commands/list_state_management_command.dart';
 import 'commands/list_templates_command.dart';
 import 'commands/save_template_command.dart';
+import 'commands/show_template_command.dart';
 import 'printer.dart';
 
 /// Main command runner for the CLI
@@ -40,7 +43,7 @@ class CommandRunner {
 
     try {
       final command = _createCommand(commandName);
-      
+
       if (command == null) {
         printer.error('Unknown command: $commandName');
         printer.printHelp();
@@ -60,7 +63,8 @@ class CommandRunner {
         return CreateCommand(
           printer: printer,
           userInput: userInput,
-          templatesService: ListTemplatesService(repository: templateRepository),
+          templatesService:
+              ListTemplatesService(repository: templateRepository),
           stateManagementService: ListStateManagementService(),
           createFeatureService: CreateFeatureService(fileSystem: fileSystem),
         );
@@ -69,13 +73,31 @@ class CommandRunner {
         return SaveTemplateCommand(
           printer: printer,
           userInput: userInput,
-          saveTemplateService: SaveTemplateService(repository: templateRepository),
+          saveTemplateService:
+              SaveTemplateService(repository: templateRepository),
         );
 
       case 'list-templates':
         return ListTemplatesCommand(
           printer: printer,
-          templatesService: ListTemplatesService(repository: templateRepository),
+          templatesService:
+              ListTemplatesService(repository: templateRepository),
+        );
+
+      case 'show-template':
+        return ShowTemplateCommand(
+          printer: printer,
+          userInput: userInput,
+          templatesService:
+              ListTemplatesService(repository: templateRepository),
+        );
+
+      case 'delete-template':
+        return DeleteTemplateCommand(
+          printer: printer,
+          userInput: userInput,
+          deleteTemplateService:
+              DeleteTemplateService(repository: templateRepository),
         );
 
       case 'list-state-management':
@@ -94,4 +116,3 @@ class CommandRunner {
     }
   }
 }
-

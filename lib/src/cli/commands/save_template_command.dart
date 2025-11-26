@@ -26,7 +26,8 @@ class SaveTemplateCommand extends BaseCommand {
       // Check if template exists
       if (await saveTemplateService.templateExists(name)) {
         final shouldOverwrite = userInput.confirm(
-          CliColors.yellow('⚠️  Template "$name" already exists. Overwrite? (y/n): '),
+          CliColors.yellow(
+              '⚠️  Template "$name" already exists. Overwrite? (y/n): '),
         );
         if (!shouldOverwrite) {
           printer.info('Cancelled');
@@ -37,6 +38,19 @@ class SaveTemplateCommand extends BaseCommand {
       // Get folders
       final folders = _getFolders();
       if (folders == null) {
+        return;
+      }
+
+      // Show preview
+      _showPreview(name, folders);
+
+      // Confirm save
+      final shouldSave = userInput.confirm(
+        CliColors.yellow('\n💾 Save this template? (y/n): '),
+      );
+
+      if (!shouldSave) {
+        printer.info('Template not saved');
         return;
       }
 
@@ -68,9 +82,24 @@ class SaveTemplateCommand extends BaseCommand {
   }
 
   List<String>? _getFolders() {
-    print(CliColors.yellow('📁 Enter folder paths (relative, press Enter twice to finish):'));
-    print(CliColors.yellow('Examples: data/models, presentation/screens, {STATE_MANAGEMENT}'));
-    print(CliColors.yellow('Tip: Use {STATE_MANAGEMENT} as placeholder for dynamic state management folder'));
+    print('');
+    print(CliColors.yellow(
+        '📁 Enter folder paths (one per line, press Enter twice to finish):'));
+    print('');
+    print(CliColors.cyan('💡 Common patterns:'));
+    print(CliColors.cyan(
+        '   • Simple:   data/models, data/services, {STATE_MANAGEMENT}, ui/screens'));
+    print(CliColors.cyan(
+        '   • Advanced: domain/entities, domain/usecases, data/repositories, {STATE_MANAGEMENT}'));
+    print('');
+    print(CliColors.green('🎯 Tips:'));
+    print(CliColors.green(
+        '   • Use {STATE_MANAGEMENT} for dynamic state management folder'));
+    print(CliColors.green(
+        '   • Paths are relative to lib/features/{feature_name}/'));
+    print(CliColors.green('   • Use forward slashes (/) for nested folders'));
+    print('');
+    print(CliColors.yellow('📝 Your folders:'));
 
     final folders = userInput.readMultipleLines('');
 
@@ -79,7 +108,113 @@ class SaveTemplateCommand extends BaseCommand {
       return null;
     }
 
+    // Validate folder paths
+    final validationErrors = saveTemplateService.validateFolders(folders);
+    if (validationErrors.isNotEmpty) {
+      print('');
+      printer.error('Invalid folder paths detected:');
+      for (final entry in validationErrors.entries) {
+        if (entry.key == 'general') {
+          print(CliColors.red('   • ${entry.value}'));
+        } else {
+          print(CliColors.red('   • "${entry.key}": ${entry.value}'));
+        }
+      }
+      return null;
+    }
+
+    // Check for duplicate paths
+    final duplicates = saveTemplateService.detectDuplicatePaths(folders);
+    if (duplicates.isNotEmpty) {
+      print('');
+      printer.warning('Duplicate paths detected:');
+      for (final duplicate in duplicates) {
+        print(CliColors.yellow('   • $duplicate'));
+      }
+      final shouldContinue = userInput.confirm(
+        CliColors.yellow('\n⚠️  Continue with duplicates? (y/n): '),
+      );
+      if (!shouldContinue) {
+        printer.info('Cancelled');
+        return null;
+      }
+    }
+
+    // Check if {STATE_MANAGEMENT} placeholder is used
+    final hasPlaceholder = folders.any((f) => f.contains('{STATE_MANAGEMENT}'));
+    if (!hasPlaceholder) {
+      print('');
+      print(CliColors.yellow('⚠️  No {STATE_MANAGEMENT} placeholder found.'));
+      final shouldAdd = userInput.confirm(
+        CliColors.yellow('   Add it now? (y/n): '),
+      );
+      if (shouldAdd) {
+        print(CliColors.yellow(
+            '📝 Enter path for state management (e.g., presentation/{STATE_MANAGEMENT}):'));
+        final smPath = userInput.prompt('> ');
+        if (smPath != null && smPath.isNotEmpty) {
+          folders.add(smPath);
+        }
+      }
+    }
+
     return folders;
   }
-}
 
+  void _showPreview(String name, List<String> folders) {
+    print('');
+    print(CliColors.boldGreen('📋 Template Preview: "$name"'));
+    print('');
+    print(CliColors.cyan('Structure:'));
+    print('lib/features/{feature_name}/');
+
+    // Group folders by top-level directory
+    final grouped = <String, List<String>>{};
+    for (final folder in folders) {
+      final parts = folder.split('/');
+      final topLevel = parts[0];
+      if (!grouped.containsKey(topLevel)) {
+        grouped[topLevel] = [];
+      }
+      if (parts.length > 1) {
+        grouped[topLevel]!.add(parts.sublist(1).join('/'));
+      }
+    }
+
+    // Print tree structure
+    final keys = grouped.keys.toList();
+    for (var i = 0; i < keys.length; i++) {
+      final key = keys[i];
+      final isLast = i == keys.length - 1;
+      final prefix = isLast ? '└── ' : '├── ';
+
+      if (key == '{STATE_MANAGEMENT}') {
+        print(
+            '$prefix${CliColors.yellow('{state_management}/')}  ${CliColors.dim('← Will be replaced')}');
+      } else {
+        print('$prefix$key/');
+      }
+
+      final subFolders = grouped[key]!;
+      for (var j = 0; j < subFolders.length; j++) {
+        final subFolder = subFolders[j];
+        final subIsLast = j == subFolders.length - 1;
+        final subPrefix = isLast ? '    ' : '│   ';
+        final subMarker = subIsLast ? '└── ' : '├── ';
+
+        if (subFolder.contains('{STATE_MANAGEMENT}')) {
+          print(
+              '$subPrefix$subMarker${CliColors.yellow(subFolder)}  ${CliColors.dim('← Will be replaced')}');
+        } else {
+          print('$subPrefix$subMarker$subFolder/');
+        }
+      }
+    }
+
+    print('');
+    final hasPlaceholder = folders.any((f) => f.contains('{STATE_MANAGEMENT}'));
+    print(CliColors.dim('Total folders: ${folders.length}'));
+    print(CliColors.dim(
+        'Uses state management: ${hasPlaceholder ? "Yes ✓" : "No ✗"}'));
+  }
+}
