@@ -23,12 +23,12 @@ class JsonTemplateRepository implements ITemplateRepository {
     ],
     'MVC': [
       'models',
-      'views',
+      'view',
       '{STATE_MANAGEMENT}',
     ],
     'MVVM': [
       'models',
-      'views',
+      'view',
       '{STATE_MANAGEMENT}',
     ],
     'CLEAN_SIMPLE': [

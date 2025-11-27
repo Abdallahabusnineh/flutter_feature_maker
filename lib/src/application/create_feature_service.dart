@@ -35,27 +35,34 @@ class CreateFeatureService {
 
   /// Create example files for a feature
   Future<void> createExampleFiles(Feature feature) async {
-    await _createScreenFile(feature);
+    await _createScreenFiles(feature);
     await _createStateManagementFiles(feature);
   }
 
-  /// Create a screen file
-  Future<void> _createScreenFile(Feature feature) async {
-    try {
-      final screenPath = p.join(
-        basePath,
-        'features',
-        feature.snakeCaseName,
-        'presentation',
-        'screens',
-        '${feature.snakeCaseName}_screen.dart',
-      );
+  /// Create screen files in all folders that contain 'view', or 'screens'
+  Future<void> _createScreenFiles(Feature feature) async {
+    // Find all folders that should have screen files
+    final screenFolders = feature.resolvedFolders.where((folder) {
+      final lowerFolder = folder.toLowerCase();
+      return lowerFolder.contains('view') || lowerFolder.contains('screen');
+    }).toList();
 
-      final screenClassName = StringUtils.toPascalCase(
-        '${feature.snakeCaseName}_screen',
-      );
+    // Create a screen file in each applicable folder
+    for (final folder in screenFolders) {
+      try {
+        final screenPath = p.join(
+          basePath,
+          'features',
+          feature.snakeCaseName,
+          folder,
+          '${feature.snakeCaseName}_screen.dart',
+        );
 
-      final content = '''import 'package:flutter/material.dart';
+        final screenClassName = StringUtils.toPascalCase(
+          '${feature.snakeCaseName}_screen',
+        );
+
+        final content = '''import 'package:flutter/material.dart';
 
 class $screenClassName extends StatelessWidget {
   const $screenClassName({super.key});
@@ -71,11 +78,12 @@ class $screenClassName extends StatelessWidget {
 }
 ''';
 
-      if (!await fileSystem.fileExists(screenPath)) {
-        await fileSystem.writeFile(screenPath, content);
+        if (!await fileSystem.fileExists(screenPath)) {
+          await fileSystem.writeFile(screenPath, content);
+        }
+      } catch (_) {
+        // Folder might not exist yet, silently skip
       }
-    } catch (_) {
-      // Screens folder might not exist in template, silently skip
     }
   }
 

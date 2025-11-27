@@ -192,7 +192,7 @@ Full clean architecture with all layers:
 Model-View-Controller pattern:
 
 - `models`
-- `views`
+- `view`
 - `{STATE_MANAGEMENT}`
 
 ### MVVM
@@ -200,7 +200,7 @@ Model-View-Controller pattern:
 Model-View-ViewModel pattern:
 
 - `models`
-- `views`
+- `view`
 - `{STATE_MANAGEMENT}`
 
 ### CLEAN_SIMPLE
