@@ -33,5 +33,39 @@ class FileSystemImpl implements IFileSystem {
     final file = File(path);
     return file.readAsString();
   }
-}
 
+  @override
+  Future<List<String>> getDirectoryStructure(String path) async {
+    final dir = Directory(path);
+    if (!await dir.exists()) {
+      return [];
+    }
+
+    final entities = await dir.list(recursive: true).toList();
+    final directories = entities.whereType<Directory>();
+
+    final relativePaths = <String>[];
+    for (final directory in directories) {
+      // Get path relative to the root path
+      var relativePath = directory.path.substring(path.length);
+
+      // Remove leading separator if present
+      if (relativePath.startsWith(Platform.pathSeparator)) {
+        relativePath = relativePath.substring(1);
+      }
+
+      // Normalize separators to forward slash
+      relativePath = relativePath.replaceAll(Platform.pathSeparator, '/');
+
+      // Skip empty paths and hidden folders
+      if (relativePath.isNotEmpty &&
+          !relativePath.split('/').any((p) => p.startsWith('.'))) {
+        relativePaths.add(relativePath);
+      }
+    }
+
+    // Sort for consistent output
+    relativePaths.sort();
+    return relativePaths;
+  }
+}

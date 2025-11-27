@@ -42,6 +42,16 @@ class JsonTemplateRepository implements ITemplateRepository {
     ],
   };
 
+  // Descriptions for built-in templates
+  static const Map<String, String> _builtInDescriptions = {
+    'Clean':
+        'Full clean architecture with domain, data, and presentation layers',
+    'MVC': 'Model-View-Controller pattern for simple features',
+    'MVVM': 'Model-View-ViewModel pattern with services layer',
+    'CLEAN_SIMPLE':
+        'Simplified clean architecture with data and presentation layers',
+  };
+
   JsonTemplateRepository({
     this.templatesFilePath = '.feature_maker_templates.json',
   });
@@ -54,6 +64,7 @@ class JsonTemplateRepository implements ITemplateRepository {
             name: entry.key,
             folders: List<String>.from(entry.value),
             isBuiltIn: true,
+            description: _builtInDescriptions[entry.key],
           ),
         )
         .toList();
@@ -73,11 +84,14 @@ class JsonTemplateRepository implements ITemplateRepository {
       return json.map(
         (key, value) => MapEntry(
           key,
-          Template(
-            name: key,
-            folders: List<String>.from(value as List<dynamic>),
-            isBuiltIn: false,
-          ),
+          // Support both old format (List) and new format (Map with folders + description)
+          value is List
+              ? Template(
+                  name: key,
+                  folders: List<String>.from(value),
+                  isBuiltIn: false,
+                )
+              : Template.fromJson(key, value as Map<String, dynamic>),
         ),
       );
     } catch (e) {
@@ -91,8 +105,8 @@ class JsonTemplateRepository implements ITemplateRepository {
     final customTemplates = await loadCustomTemplates();
     customTemplates[template.name] = template;
 
-    final Map<String, List<String>> jsonMap = customTemplates.map(
-      (key, value) => MapEntry(key, value.folders),
+    final Map<String, dynamic> jsonMap = customTemplates.map(
+      (key, value) => MapEntry(key, value.toJson()),
     );
 
     final file = File(templatesFilePath);
@@ -139,8 +153,8 @@ class JsonTemplateRepository implements ITemplateRepository {
     customTemplates.remove(name);
 
     // Save updated templates
-    final Map<String, List<String>> jsonMap = customTemplates.map(
-      (key, value) => MapEntry(key, value.folders),
+    final Map<String, dynamic> jsonMap = customTemplates.map(
+      (key, value) => MapEntry(key, value.toJson()),
     );
 
     final file = File(templatesFilePath);

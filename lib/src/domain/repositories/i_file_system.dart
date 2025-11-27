@@ -14,5 +14,7 @@ abstract class IFileSystem {
 
   /// Read file content
   Future<String> readFile(String path);
-}
 
+  /// Get recursive directory structure relative to path
+  Future<List<String>> getDirectoryStructure(String path);
+}

@@ -118,17 +118,20 @@ ${CliColors.dim('Templates are saved in: .feature_maker_templates.json')}
   }
 
   void _printTemplate(Template template) {
-    print(CliColors.green('   ✓ ${template.name}'));
-    for (final folder in template.folders) {
-      if (folder == '{STATE_MANAGEMENT}') {
-        print(CliColors.dim(
-          '      • {STATE_MANAGEMENT} (will be replaced with your choice)',
-        ));
-      } else {
-        print('      • $folder');
-      }
+    final hasPlaceholder =
+        template.folders.any((f) => f.contains('{STATE_MANAGEMENT}'));
+    final smIcon = hasPlaceholder ? '✓' : '✗';
+
+    print('   • ${CliColors.cyan(template.name)} '
+        '${CliColors.dim('(${template.folders.length} folders, SM: $smIcon)')}');
+
+    if (template.description != null && template.description!.isNotEmpty) {
+      // Truncate description if too long
+      final desc = template.description!.length > 60
+          ? '${template.description!.substring(0, 57)}...'
+          : template.description!;
+      print('     ${CliColors.dim(desc)}');
     }
-    print('');
   }
 
   /// Print list of state management options
@@ -176,9 +179,13 @@ ${CliColors.dim('Templates are saved in: .feature_maker_templates.json')}
   }
 
   /// Print saved template confirmation
-  void printTemplateSaved(String name, List<String> folders) {
+  void printTemplateSaved(String name, List<String> folders,
+      {String? description}) {
     print('');
     success('Template "$name" saved successfully!');
+    if (description != null && description.isNotEmpty) {
+      print(CliColors.dim('   $description'));
+    }
     print(CliColors.green('📋 Folders:'));
     for (final folder in folders) {
       print('   • $folder');
@@ -197,6 +204,11 @@ ${CliColors.dim('Templates are saved in: .feature_maker_templates.json')}
   void printTemplateDetails(Template template) {
     print(CliColors.boldGreen('📋 Template Details: "${template.name}"'));
     print('');
+
+    if (template.description != null && template.description!.isNotEmpty) {
+      print('${CliColors.yellow('Description:')} ${template.description}');
+      print('');
+    }
 
     // Template type
     final type = template.isBuiltIn ? 'Built-in' : 'Custom';

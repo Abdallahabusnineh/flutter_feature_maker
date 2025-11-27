@@ -8,6 +8,31 @@ class PathValidator {
   // Invalid characters for Unix paths (null character)
   static const _unixInvalidChars = ['\x00'];
 
+  /// Validates a template name
+  /// Returns null if valid, or an error message if invalid
+  static String? validateTemplateName(String name) {
+    if (name.isEmpty) {
+      return 'Template name cannot be empty';
+    }
+
+    if (name.length < 3) {
+      return 'Template name must be at least 3 characters long';
+    }
+
+    if (name.length > 50) {
+      return 'Template name must be less than 50 characters long';
+    }
+
+    // Check for invalid characters (allow alphanumeric, underscore, hyphen)
+    final validRegex = RegExp(r'^[a-zA-Z0-9_-]+$');
+    if (!validRegex.hasMatch(name)) {
+      return 'Template name contains invalid characters.\n'
+          '   Allowed: letters, numbers, underscores (_), and hyphens (-)';
+    }
+
+    return null;
+  }
+
   /// Validates a folder path and returns an error message if invalid
   /// Returns null if the path is valid
   static String? validatePath(String path) {
@@ -27,21 +52,25 @@ class PathValidator {
 
     // Check for leading/trailing slashes
     if (path.startsWith('/') || path.startsWith('\\')) {
-      return 'Path should be relative (do not start with / or \\)';
+      return 'Path "$path" is absolute.\n'
+          '   Please use a relative path (e.g., "data/models" instead of "/data/models")';
     }
 
     if (path.endsWith('/') || path.endsWith('\\')) {
-      return 'Path should not end with / or \\';
+      return 'Path "$path" should not end with a slash.\n'
+          '   Remove the trailing slash (e.g., "data/models" instead of "data/models/")';
     }
 
     // Check for double slashes
     if (path.contains('//') || path.contains('\\\\')) {
-      return 'Path contains consecutive slashes';
+      return 'Path "$path" contains consecutive slashes.\n'
+          '   Remove extra slashes (e.g., "data/models" instead of "data//models")';
     }
 
     // Check for backslashes (should use forward slashes)
     if (path.contains('\\')) {
-      return 'Use forward slashes (/) instead of backslashes (\\)';
+      return 'Path "$path" uses backslashes.\n'
+          '   Please use forward slashes (/) for all paths, even on Windows';
     }
 
     return null;

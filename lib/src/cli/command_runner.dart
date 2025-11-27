@@ -73,8 +73,10 @@ class CommandRunner {
         return SaveTemplateCommand(
           printer: printer,
           userInput: userInput,
-          saveTemplateService:
-              SaveTemplateService(repository: templateRepository),
+          saveTemplateService: SaveTemplateService(
+            repository: templateRepository,
+            fileSystem: fileSystem,
+          ),
         );
 
       case 'list-templates':

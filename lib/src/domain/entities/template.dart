@@ -3,11 +3,13 @@ class Template {
   final String name;
   final List<String> folders;
   final bool isBuiltIn;
+  final String? description;
 
   const Template({
     required this.name,
     required this.folders,
     this.isBuiltIn = false,
+    this.description,
   });
 
   /// Creates a copy with modified properties
@@ -15,11 +17,32 @@ class Template {
     String? name,
     List<String>? folders,
     bool? isBuiltIn,
+    String? description,
   }) {
     return Template(
       name: name ?? this.name,
       folders: folders ?? this.folders,
       isBuiltIn: isBuiltIn ?? this.isBuiltIn,
+      description: description ?? this.description,
+    );
+  }
+
+  /// Convert to JSON for storage
+  Map<String, dynamic> toJson() {
+    return {
+      'folders': folders,
+      if (description != null && description!.isNotEmpty)
+        'description': description,
+    };
+  }
+
+  /// Create from JSON
+  factory Template.fromJson(String name, Map<String, dynamic> json) {
+    return Template(
+      name: name,
+      folders: List<String>.from(json['folders'] as List),
+      description: json['description'] as String?,
+      isBuiltIn: false,
     );
   }
 
@@ -35,4 +58,3 @@ class Template {
   @override
   int get hashCode => name.hashCode;
 }
-

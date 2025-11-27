@@ -35,14 +35,36 @@ class SaveTemplateCommand extends BaseCommand {
         }
       }
 
-      // Get folders
-      final folders = _getFolders();
+      // Choose creation method
+      print('');
+      print(CliColors.yellow('📝 How would you like to create your template?'));
+      print('   1. Manual entry (type folder paths)');
+      print('   2. Import from existing feature');
+
+      String? choice;
+      while (choice != '1' && choice != '2') {
+        choice = userInput.prompt('> ');
+        if (choice != '1' && choice != '2') {
+          printer.error('Invalid option. Please enter 1 or 2.');
+        }
+      }
+
+      List<String>? folders;
+      if (choice == '2') {
+        folders = await _importFromFeature();
+      } else {
+        folders = _getFolders();
+      }
+
       if (folders == null) {
         return;
       }
 
+      // Get description (optional)
+      final description = _getTemplateDescription();
+
       // Show preview
-      _showPreview(name, folders);
+      _showPreview(name, folders, description);
 
       // Confirm save
       final shouldSave = userInput.confirm(
@@ -55,10 +77,81 @@ class SaveTemplateCommand extends BaseCommand {
       }
 
       // Save template
-      await saveTemplateService.saveTemplate(name, folders);
-      printer.printTemplateSaved(name, folders);
+      await saveTemplateService.saveTemplate(
+        name,
+        folders,
+        description: description,
+      );
+      printer.printTemplateSaved(name, folders, description: description);
     } catch (e) {
       printer.error('Failed to save template: $e');
+    }
+  }
+
+  Future<List<String>?> _importFromFeature() async {
+    print('');
+    final featurePath = userInput.prompt(
+      CliColors.yellow(
+          '📂 Enter path to existing feature (e.g., lib/features/auth): '),
+    );
+
+    if (featurePath == null || featurePath.isEmpty) {
+      printer.error('Feature path cannot be empty');
+      return null;
+    }
+
+    try {
+      printer.info('Scanning feature structure...');
+      final folders =
+          await saveTemplateService.createTemplateFromFeature(featurePath);
+
+      if (folders.isEmpty) {
+        printer.warning('No folders found in $featurePath');
+        return null;
+      }
+
+      // Detect state management
+      final detected = saveTemplateService.detectStateManagement(folders);
+
+      if (detected.isNotEmpty) {
+        print('');
+        printer.info('Detected potential state management folders:');
+        for (final entry in detected.entries) {
+          print('   • ${entry.key} (${entry.value})');
+        }
+
+        final shouldReplace = userInput.confirm(
+          CliColors.yellow(
+              '\n🔄 Replace these with {STATE_MANAGEMENT} placeholder? (y/n): '),
+        );
+
+        if (shouldReplace) {
+          final newFolders = <String>[];
+          for (final folder in folders) {
+            if (detected.containsKey(folder)) {
+              // Replace the specific part of the path
+              // e.g., presentation/bloc -> presentation/{STATE_MANAGEMENT}
+              final smType = detected[folder]!;
+              // Simple replacement for now - replace the last segment if it matches
+              if (folder.endsWith(smType) || folder.endsWith('${smType}s')) {
+                final parent = folder.substring(0, folder.lastIndexOf('/'));
+                newFolders.add('$parent/{STATE_MANAGEMENT}');
+              } else {
+                // Fallback: just replace the whole thing if it's exact match
+                newFolders.add(folder.replaceAll(smType, '{STATE_MANAGEMENT}'));
+              }
+            } else {
+              newFolders.add(folder);
+            }
+          }
+          return newFolders;
+        }
+      }
+
+      return folders;
+    } catch (e) {
+      printer.error('Failed to import feature: $e');
+      return null;
     }
   }
 
@@ -161,9 +254,21 @@ class SaveTemplateCommand extends BaseCommand {
     return folders;
   }
 
-  void _showPreview(String name, List<String> folders) {
+  String? _getTemplateDescription() {
+    print('');
+    final description = userInput.prompt(
+      CliColors.yellow(
+          '📝 Enter template description (optional, press Enter to skip): '),
+    );
+    return (description == null || description.isEmpty) ? null : description;
+  }
+
+  void _showPreview(String name, List<String> folders, String? description) {
     print('');
     print(CliColors.boldGreen('📋 Template Preview: "$name"'));
+    if (description != null && description.isNotEmpty) {
+      print(CliColors.dim('   $description'));
+    }
     print('');
     print(CliColors.cyan('Structure:'));
     print('lib/features/{feature_name}/');
