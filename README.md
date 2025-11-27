@@ -194,7 +194,6 @@ Model-View-Controller pattern:
 - `models`
 - `view`
 - `controllers`
-- `services`
 
 ### MVVM
 

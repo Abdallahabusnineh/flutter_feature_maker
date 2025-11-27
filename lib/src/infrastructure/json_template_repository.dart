@@ -25,7 +25,6 @@ class JsonTemplateRepository implements ITemplateRepository {
       'models',
       'view',
       'controllers',
-      'services',
     ],
     'MVVM': [
       'models',
