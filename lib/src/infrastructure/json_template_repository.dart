@@ -24,15 +24,18 @@ class JsonTemplateRepository implements ITemplateRepository {
     'MVC': [
       'models',
       'view',
-      '{STATE_MANAGEMENT}',
+      'controllers',
+      'services',
     ],
     'MVVM': [
       'models',
       'view',
-      '{STATE_MANAGEMENT}',
+      'viewmodels',
+      'services',
     ],
     'CLEAN_SIMPLE': [
       'data/models',
+      'data/datasources',
       'data/repository',
       '{STATE_MANAGEMENT}',
       'presentation/screens',

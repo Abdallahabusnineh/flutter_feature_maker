@@ -193,7 +193,8 @@ Model-View-Controller pattern:
 
 - `models`
 - `view`
-- `{STATE_MANAGEMENT}`
+- `controllers`
+- `services`
 
 ### MVVM
 
@@ -201,13 +202,15 @@ Model-View-ViewModel pattern:
 
 - `models`
 - `view`
-- `{STATE_MANAGEMENT}`
+- `viewmodels`
+- `services`
 
 ### CLEAN_SIMPLE
 
 Simplified clean architecture:
 
 - `data/models`
+- `data/datasources`
 - `data/repository`
 - `{STATE_MANAGEMENT}`
 - `presentation/screens`
