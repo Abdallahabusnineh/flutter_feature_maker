@@ -359,8 +359,10 @@ class $serviceClassName {
     StateManagementOption stateManagement,
   ) {
     return folders.map((folder) {
-      if (folder == '{STATE_MANAGEMENT}') {
-        return 'presentation/${stateManagement.folderName}';
+      // If the folder contains {STATE_MANAGEMENT}, replace it
+      if (folder.contains('{STATE_MANAGEMENT}')) {
+        return folder.replaceAll(
+            '{STATE_MANAGEMENT}', stateManagement.folderName);
       }
       return folder;
     }).toList();
