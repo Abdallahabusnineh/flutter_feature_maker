@@ -1,3 +1,4 @@
+import '../../application/config_service.dart';
 import '../../application/create_feature_service.dart';
 import '../../application/list_state_management_service.dart';
 import '../../application/list_templates_service.dart';
@@ -14,6 +15,7 @@ class CreateCommand extends BaseCommand {
   final ListTemplatesService templatesService;
   final ListStateManagementService stateManagementService;
   final CreateFeatureService createFeatureService;
+  final ConfigService configService;
 
   CreateCommand({
     required super.printer,
@@ -21,7 +23,15 @@ class CreateCommand extends BaseCommand {
     required this.templatesService,
     required this.stateManagementService,
     required this.createFeatureService,
-  });
+    required this.configService,
+  }) {
+    argParser.addOption(
+      'path',
+      abbr: 'p',
+      help: 'Output directory for the feature (overrides config default)',
+      valueHelp: 'lib/features',
+    );
+  }
 
   @override
   Future<void> execute() async {
@@ -57,8 +67,19 @@ class CreateCommand extends BaseCommand {
         return;
       }
 
+      // Determine output directory
+      // Priority: CLI > Config > Default
+      String basePath;
+      final argPath = argResults?['path'] as String?;
+
+      if (argPath != null && argPath.isNotEmpty) {
+        basePath = argPath;
+      } else {
+        basePath = await configService.getBasePath();
+      }
+
       // Create feature
-      await _createFeature(template, stateManagement, featureName);
+      await _createFeature(template, stateManagement, featureName, basePath);
     } catch (e) {
       printer.error('Failed to create feature: $e');
     }
@@ -120,6 +141,7 @@ class CreateCommand extends BaseCommand {
     Template template,
     StateManagementOption stateManagement,
     String featureName,
+    String outputDirectory,
   ) async {
     final snakeCaseName = StringUtils.toSnakeCase(featureName);
 
@@ -141,13 +163,17 @@ class CreateCommand extends BaseCommand {
     // Create folders
     final createdPaths = await createFeatureService.createFeatureFolders(
       feature,
+      outputDirectory: outputDirectory,
     );
     for (final path in createdPaths) {
       printer.pathCreated(path);
     }
 
     // Create example files
-    await createFeatureService.createExampleFiles(feature);
+    await createFeatureService.createExampleFiles(
+      feature,
+      outputDirectory: outputDirectory,
+    );
 
     // Print completion message
     printer.printFeatureComplete(snakeCaseName, stateManagement.name);

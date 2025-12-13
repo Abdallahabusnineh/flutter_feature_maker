@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../application/config_service.dart';
 import '../application/create_feature_service.dart';
 import '../application/delete_template_service.dart';
 import '../application/list_state_management_service.dart';
@@ -8,7 +9,9 @@ import '../application/save_template_service.dart';
 import '../domain/repositories/i_file_system.dart';
 import '../domain/repositories/i_template_repository.dart';
 import '../domain/repositories/i_user_input.dart';
+import '../infrastructure/json_config_repository.dart';
 import 'commands/base_command.dart';
+import 'commands/config_command.dart';
 import 'commands/create_command.dart';
 import 'commands/delete_template_command.dart';
 import 'commands/help_command.dart';
@@ -24,13 +27,16 @@ class CommandRunner {
   final ITemplateRepository templateRepository;
   final IFileSystem fileSystem;
   final CliPrinter printer;
+  final ConfigService configService;
 
   CommandRunner({
     required this.userInput,
     required this.templateRepository,
     required this.fileSystem,
     required this.printer,
-  });
+  }) : configService = ConfigService(
+          repository: JsonConfigRepository(),
+        );
 
   /// Run a command based on arguments
   Future<void> run(List<String> args) async {
@@ -50,6 +56,21 @@ class CommandRunner {
         exit(1);
       }
 
+      // Parse arguments for the command
+      if (args.length > 1) {
+        final commandArgs = args.sublist(1);
+        try {
+          command.argResults = command.argParser.parse(commandArgs);
+        } catch (e) {
+          printer.error('Invalid arguments: $e');
+          command.printUsage();
+          exit(1);
+        }
+      } else {
+        // Parse empty args to handle defaults/flags if any
+        command.argResults = command.argParser.parse([]);
+      }
+
       await command.execute();
     } catch (e) {
       printer.error('Error: $e');
@@ -67,6 +88,13 @@ class CommandRunner {
               ListTemplatesService(repository: templateRepository),
           stateManagementService: ListStateManagementService(),
           createFeatureService: CreateFeatureService(fileSystem: fileSystem),
+          configService: configService,
+        );
+
+      case 'config':
+        return ConfigCommand(
+          printer: printer,
+          configService: configService,
         );
 
       case 'save-template':

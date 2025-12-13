@@ -227,7 +227,35 @@ Simplified clean architecture:
 
 ## 🔧 Configuration
 
-Templates are stored in `.feature_maker_templates.json` in your project root. You can manually edit this file or use the CLI commands.
+### Feature Path
+
+You can configure where features are created using the `config` command or the `--path` argument.
+
+**Default:** `lib/features/`
+
+#### Set Global Path
+
+```bash
+# Set path to src/modules
+feature_maker config --set-path src/modules
+
+# View current config
+feature_maker config --show
+
+# Reset to default
+feature_maker config --reset
+```
+
+#### Override per Command
+
+```bash
+# Create in specific folder (ignoring config)
+feature_maker create --path lib/screens
+```
+
+### Template Configuration
+
+Custom templates are stored in `.feature_maker_templates.json` in your project root.
 
 **Example `.feature_maker_templates.json`:**
 

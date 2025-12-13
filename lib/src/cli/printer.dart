@@ -61,10 +61,11 @@ class CliPrinter {
 ${CliColors.boldGreen('🚀 Flutter Feature Maker CLI')}
 
 ${CliColors.yellow('Usage:')}
-  feature_maker <command>
+  feature_maker <command> [arguments]
 
 ${CliColors.yellow('Commands:')}
   ${CliColors.boldGreen('create')}                     Generate a new feature using a template
+  ${CliColors.boldGreen('config')}                     Manage tool configuration (e.g. set default path)
   ${CliColors.boldGreen('save-template')}              Create and save a custom folder structure template
   ${CliColors.boldGreen('list-templates')}             Show all available templates (built-in + custom)
   ${CliColors.boldGreen('show-template')}              Show detailed information about a template
@@ -74,11 +75,16 @@ ${CliColors.yellow('Commands:')}
 
 ${CliColors.yellow('Examples:')}
   feature_maker create
-  feature_maker save-template
+  feature_maker create --path src/modules
+  feature_maker config --set-path src/features
   feature_maker list-templates
-  feature_maker show-template
-  feature_maker delete-template
   feature_maker list-state-management
+
+${CliColors.yellow('Configuration:')}
+  You can configure the default path for feature creation:
+  • feature_maker config --set-path <path>    Set global default path
+  • feature_maker config --show               Show current configuration
+  • feature_maker config --reset              Reset to defaults
 
 ${CliColors.yellow('State Management Options:')}
   • bloc      - BLoC pattern
@@ -96,7 +102,8 @@ ${CliColors.yellow('Built-in Templates:')}
 ${CliColors.yellow('Tips:')}
   • Use {STATE_MANAGEMENT} placeholder in custom templates
   • It will be replaced with your chosen state management folder
-  • Feature files are created in: lib/features/<feature_name>/
+  • Feature files are created in: lib/features/<feature_name>/ (by default)
+  • Override path with --path argument or config command
 
 ${CliColors.dim('Templates are saved in: .feature_maker_templates.json')}
   ''');
