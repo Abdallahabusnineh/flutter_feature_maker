@@ -48,10 +48,8 @@ class ConfigCommand extends BaseCommand {
     */
   }
 
-  @override
   String get name => 'config';
 
-  @override
   String get description => 'Manage tool configuration';
 
   @override

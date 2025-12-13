@@ -13,7 +13,8 @@ class ConfigService {
   /// Get the base path for feature creation
   /// Returns configured path or default
   Future<String> getBasePath() async {
-    final config = await repository.loadConfig(); // Cascading load
+    // Only load from local scope as per user request to disable global config
+    final config = await repository.loadConfig(scope: StorageScope.local);
     return config['basePath'] as String? ?? defaultBasePath;
   }
 
