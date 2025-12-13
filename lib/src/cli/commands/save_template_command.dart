@@ -1,4 +1,5 @@
 import '../../application/save_template_service.dart';
+import '../../domain/entities/storage_scope.dart';
 import '../../domain/repositories/i_user_input.dart';
 import '../colors.dart';
 import 'base_command.dart';
@@ -12,11 +13,29 @@ class SaveTemplateCommand extends BaseCommand {
     required super.printer,
     required this.userInput,
     required this.saveTemplateService,
-  });
+  }) {
+    argParser.addFlag(
+      'global',
+      abbr: 'g',
+      help: 'Save template globally (user home)',
+      negatable: false,
+    );
+
+    argParser.addFlag(
+      'local',
+      abbr: 'l',
+      help: 'Save template locally (project)',
+      negatable: false,
+    );
+  }
 
   @override
   Future<void> execute() async {
     try {
+      // Determine storage scope
+      final scope = await _getStorageScope();
+      if (scope == null) return;
+
       // Get template name
       final name = await _getTemplateName();
       if (name == null) {
@@ -24,10 +43,10 @@ class SaveTemplateCommand extends BaseCommand {
       }
 
       // Check if template exists
-      if (await saveTemplateService.templateExists(name)) {
+      if (await saveTemplateService.templateExists(name, scope: scope)) {
         final shouldOverwrite = userInput.confirm(
           CliColors.yellow(
-              '⚠️  Template "$name" already exists. Overwrite? (y/n): '),
+              '⚠️  Template "$name" already exists in ${scope.name} storage. Overwrite? (y/n): '),
         );
         if (!shouldOverwrite) {
           printer.info('Cancelled');
@@ -68,7 +87,8 @@ class SaveTemplateCommand extends BaseCommand {
 
       // Confirm save
       final shouldSave = userInput.confirm(
-        CliColors.yellow('\n💾 Save this template? (y/n): '),
+        CliColors.yellow(
+            '\n💾 Save this template to ${scope.name} storage? (y/n): '),
       );
 
       if (!shouldSave) {
@@ -81,11 +101,37 @@ class SaveTemplateCommand extends BaseCommand {
         name,
         folders,
         description: description,
+        scope: scope,
       );
       printer.printTemplateSaved(name, folders, description: description);
+      printer.info(
+          'Saved to: ${scope == StorageScope.global ? "Global (~/.feature_maker/)" : "Local (./)"}');
     } catch (e) {
       printer.error('Failed to save template: $e');
     }
+  }
+
+  Future<StorageScope?> _getStorageScope() async {
+    final global = argResults?['global'] as bool? ?? false;
+    final local = argResults?['local'] as bool? ?? false;
+
+    if (global && local) {
+      printer.error('Cannot specify both --global and --local');
+      return null;
+    }
+
+    if (global) return StorageScope.global;
+    if (local) return StorageScope.local;
+
+    // Prompt user
+    print('');
+    final choice = userInput.prompt(CliColors.yellow(
+        '💾 Save globally (user home) or locally (project)? [G/l]: '));
+
+    if (choice != null && choice.toLowerCase() == 'l') {
+      return StorageScope.local;
+    }
+    return StorageScope.global; // Default to global
   }
 
   Future<List<String>?> _importFromFeature() async {

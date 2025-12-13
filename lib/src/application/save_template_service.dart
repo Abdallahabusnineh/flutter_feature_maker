@@ -1,3 +1,4 @@
+import '../domain/entities/storage_scope.dart';
 import '../domain/entities/template.dart';
 import '../domain/repositories/i_file_system.dart';
 import '../domain/repositories/i_template_repository.dart';
@@ -75,8 +76,8 @@ class SaveTemplateService {
   }
 
   /// Check if template already exists
-  Future<bool> templateExists(String name) async {
-    return repository.templateExists(name);
+  Future<bool> templateExists(String name, {StorageScope? scope}) async {
+    return repository.templateExists(name, scope: scope);
   }
 
   /// Validate individual folder path
@@ -110,6 +111,7 @@ class SaveTemplateService {
     String name,
     List<String> folders, {
     String? description,
+    required StorageScope scope,
   }) async {
     final template = Template(
       name: name,
@@ -118,6 +120,6 @@ class SaveTemplateService {
       description: description,
     );
 
-    await repository.saveTemplate(template);
+    await repository.saveTemplate(template, scope: scope);
   }
 }

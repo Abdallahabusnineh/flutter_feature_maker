@@ -1,3 +1,4 @@
+import '../domain/entities/storage_scope.dart';
 import '../domain/entities/template.dart';
 import '../domain/repositories/i_template_repository.dart';
 
@@ -14,7 +15,7 @@ class DeleteTemplateService {
   }
 
   /// Validate that template can be deleted
-  Future<String?> validateDeletion(String name) async {
+  Future<String?> validateDeletion(String name, {StorageScope? scope}) async {
     // Check if it's a built-in template
     final builtInTemplates = repository.getBuiltInTemplates();
     if (builtInTemplates.any((t) => t.name == name)) {
@@ -22,8 +23,8 @@ class DeleteTemplateService {
     }
 
     // Check if template exists
-    final customTemplates = await repository.loadCustomTemplates();
-    if (!customTemplates.containsKey(name)) {
+    final exists = await repository.templateExists(name, scope: scope);
+    if (!exists) {
       return 'Template not found: $name';
     }
 
@@ -31,8 +32,8 @@ class DeleteTemplateService {
   }
 
   /// Delete a template by name
-  Future<void> deleteTemplate(String name) async {
-    await repository.deleteTemplate(name);
+  Future<void> deleteTemplate(String name, {StorageScope? scope}) async {
+    await repository.deleteTemplate(name, scope: scope);
   }
 
   /// Find a custom template by name

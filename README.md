@@ -119,8 +119,14 @@ $ feature_maker create
 Create and save your own template:
 
 ```bash
-feature_maker save-template
+feature_maker save-template [options]
 ```
+
+**Options:**
+- `--global`, `-g`: Save template globally (accessible in all projects)
+- `--local`, `-l`: Save template locally (specific to this project)
+
+If no option is provided, the tool will ask you where to save it.
 
 **Example:**
 
@@ -129,31 +135,43 @@ $ feature_maker save-template
 
 📝 Enter template name: MyCustomTemplate
 
-📁 Enter folder paths (relative, press Enter twice to finish):
-Examples: data/models, presentation/screens, {STATE_MANAGEMENT}
-> core/models
-> core/services
-> {STATE_MANAGEMENT}
-> ui/screens
-> ui/widgets
->
-
+💾 Save globally (user home) or locally (project)? [G/l]: l
+...
 ✅ Template "MyCustomTemplate" saved successfully!
-📋 Folders:
-   • core/models
-   • core/services
-   • {STATE_MANAGEMENT}
-   • ui/screens
-   • ui/widgets
+Saved to: Local (./)
 ```
 
 ### List Templates
 
-View all available templates:
+View all available templates with their location:
 
 ```bash
 feature_maker list-templates
 ```
+
+**Output Example:**
+```
+📚 Available templates:
+   Built-in:
+   1. Clean
+   2. MVC
+
+   Custom:
+   1. MyCustomTemplate (Local)
+   2. SharedTemplate (Global)
+```
+
+### Delete Template
+
+Delete a custom template:
+
+```bash
+feature_maker delete-template [options]
+```
+
+**Options:**
+- `--global`, `-g`: Delete from global storage
+- `--local`, `-l`: Delete from local storage
 
 ### List State Management Options
 
@@ -227,23 +245,40 @@ Simplified clean architecture:
 
 ## 🔧 Configuration
 
+The tool supports **Global** (user-wide) and **Local** (project-specific) configuration. Local configuration always overrides global configuration.
+
+### Storage Locations
+
+- **Global Config**: `~/.feature_maker/config.json`
+- **Global Templates**: `~/.feature_maker/templates.json`
+- **Local Config**: `./.feature_maker_config.json`
+- **Local Templates**: `./.feature_maker_templates.json`
+
 ### Feature Path
 
-You can configure where features are created using the `config` command or the `--path` argument.
+You can configure where features are created using the `config` command or `create` flags.
 
-**Default:** `lib/features/`
+**Default Resolution Order:**
+1. CLI Flag (`--path`)
+2. Local Config (Project root)
+3. Global Config (User home)
+4. Default (`lib/features/`)
 
-#### Set Global Path
+#### Managing Configuration
 
 ```bash
-# Set path to src/modules
-feature_maker config --set-path src/modules
+# Set global default path (for all projects)
+feature_maker config --set-path src/modules --global
 
-# View current config
+# Set local override (just for this project)
+feature_maker config --set-path lib/app/features --local
+
+# View resolved configuration
 feature_maker config --show
 
-# Reset to default
-feature_maker config --reset
+# Reset configuration
+feature_maker config --reset --local   # Reset local override
+feature_maker config --reset --global  # Reset global default
 ```
 
 #### Override per Command
@@ -251,23 +286,6 @@ feature_maker config --reset
 ```bash
 # Create in specific folder (ignoring config)
 feature_maker create --path lib/screens
-```
-
-### Template Configuration
-
-Custom templates are stored in `.feature_maker_templates.json` in your project root.
-
-**Example `.feature_maker_templates.json`:**
-
-```json
-{
-  "MyTemplate": [
-    "core/models",
-    "core/services",
-    "{STATE_MANAGEMENT}",
-    "ui/screens"
-  ]
-}
 ```
 
 ## 📝 Generated Files

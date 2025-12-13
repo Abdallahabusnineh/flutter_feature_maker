@@ -1,12 +1,14 @@
 import 'dart:convert';
-import 'dart:io';
 
+import '../domain/entities/storage_scope.dart';
 import '../domain/entities/template.dart';
 import '../domain/repositories/i_template_repository.dart';
+import 'storage_service.dart';
 
-/// JSON file-based template repository
+/// JSON file-based template repository with dual storage support
 class JsonTemplateRepository implements ITemplateRepository {
-  final String templatesFilePath;
+  final StorageService storageService;
+  final String templatesFileName;
 
   // Built-in templates with state management placeholder
   static const Map<String, List<String>> _builtInTemplates = {
@@ -53,8 +55,9 @@ class JsonTemplateRepository implements ITemplateRepository {
   };
 
   JsonTemplateRepository({
-    this.templatesFilePath = '.feature_maker_templates.json',
-  });
+    StorageService? storageService,
+    this.templatesFileName = '.feature_maker_templates.json',
+  }) : storageService = storageService ?? StorageService();
 
   @override
   List<Template> getBuiltInTemplates() {
@@ -71,8 +74,26 @@ class JsonTemplateRepository implements ITemplateRepository {
   }
 
   @override
-  Future<Map<String, Template>> loadCustomTemplates() async {
-    final file = File(templatesFilePath);
+  Future<Map<String, Template>> loadCustomTemplates(
+      {StorageScope? scope}) async {
+    // If scope specified, load only that scope
+    if (scope != null) {
+      return _loadTemplatesFromScope(scope);
+    }
+
+    // Otherwise cascade: Local overrides Global
+    final globalTemplates = await _loadTemplatesFromScope(StorageScope.global);
+    final localTemplates = await _loadTemplatesFromScope(StorageScope.local);
+
+    return {...globalTemplates, ...localTemplates};
+  }
+
+  Future<Map<String, Template>> _loadTemplatesFromScope(
+      StorageScope scope) async {
+    final filename =
+        scope == StorageScope.global ? 'templates.json' : templatesFileName;
+    final file = await storageService.getFile(filename, scope);
+
     if (!await file.exists()) {
       return {};
     }
@@ -90,39 +111,44 @@ class JsonTemplateRepository implements ITemplateRepository {
                   name: key,
                   folders: List<String>.from(value),
                   isBuiltIn: false,
+                  source: scope,
                 )
-              : Template.fromJson(key, value as Map<String, dynamic>),
+              : Template.fromJson(key, value as Map<String, dynamic>,
+                  source: scope),
         ),
       );
     } catch (e) {
-      // Return empty map if file is corrupted
       return {};
     }
   }
 
   @override
-  Future<void> saveTemplate(Template template) async {
-    final customTemplates = await loadCustomTemplates();
+  Future<void> saveTemplate(Template template,
+      {required StorageScope scope}) async {
+    final customTemplates = await _loadTemplatesFromScope(scope);
     customTemplates[template.name] = template;
 
     final Map<String, dynamic> jsonMap = customTemplates.map(
       (key, value) => MapEntry(key, value.toJson()),
     );
 
-    final file = File(templatesFilePath);
+    final filename =
+        scope == StorageScope.global ? 'templates.json' : templatesFileName;
+    final file = await storageService.getFile(filename, scope);
+
     final json = jsonEncode(jsonMap);
     await file.writeAsString(json);
   }
 
   @override
-  Future<bool> templateExists(String name) async {
+  Future<bool> templateExists(String name, {StorageScope? scope}) async {
     // Check built-in templates
     if (_builtInTemplates.containsKey(name)) {
       return true;
     }
 
     // Check custom templates
-    final customTemplates = await loadCustomTemplates();
+    final customTemplates = await loadCustomTemplates(scope: scope);
     return customTemplates.containsKey(name);
   }
 
@@ -135,29 +161,52 @@ class JsonTemplateRepository implements ITemplateRepository {
   }
 
   @override
-  Future<void> deleteTemplate(String name) async {
+  Future<void> deleteTemplate(String name, {StorageScope? scope}) async {
     // Check if it's a built-in template
     if (_builtInTemplates.containsKey(name)) {
       throw Exception('Cannot delete built-in template: $name');
     }
 
-    // Load custom templates
-    final customTemplates = await loadCustomTemplates();
-
-    // Check if template exists
-    if (!customTemplates.containsKey(name)) {
-      throw Exception('Template not found: $name');
+    // If scope is provided, strict deletion
+    if (scope != null) {
+      final customTemplates = await _loadTemplatesFromScope(scope);
+      if (!customTemplates.containsKey(name)) {
+        throw Exception('Template not found in $scope storage: $name');
+      }
+      await _deleteFromMapAndSave(name, customTemplates, scope);
+      return;
     }
 
-    // Remove the template
-    customTemplates.remove(name);
+    // If no scope, try local first, then global (cascading support)
+    // Actually, usually users want to delete specifically. But if we follow "delete what you see",
+    // we should check where it exists.
+    final localTemplates = await _loadTemplatesFromScope(StorageScope.local);
+    if (localTemplates.containsKey(name)) {
+      await _deleteFromMapAndSave(name, localTemplates, StorageScope.local);
+      return;
+    }
 
-    // Save updated templates
-    final Map<String, dynamic> jsonMap = customTemplates.map(
+    final globalTemplates = await _loadTemplatesFromScope(StorageScope.global);
+    if (globalTemplates.containsKey(name)) {
+      await _deleteFromMapAndSave(name, globalTemplates, StorageScope.global);
+      return;
+    }
+
+    throw Exception('Template not found: $name');
+  }
+
+  Future<void> _deleteFromMapAndSave(
+      String name, Map<String, Template> templates, StorageScope scope) async {
+    templates.remove(name);
+
+    final Map<String, dynamic> jsonMap = templates.map(
       (key, value) => MapEntry(key, value.toJson()),
     );
 
-    final file = File(templatesFilePath);
+    final filename =
+        scope == StorageScope.global ? 'templates.json' : templatesFileName;
+    final file = await storageService.getFile(filename, scope);
+
     final json = jsonEncode(jsonMap);
     await file.writeAsString(json);
   }

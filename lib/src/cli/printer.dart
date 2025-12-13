@@ -1,6 +1,7 @@
 import 'package:path/path.dart' as p;
 
 import '../domain/entities/state_management_option.dart';
+import '../domain/entities/storage_scope.dart';
 import '../domain/entities/template.dart';
 import 'colors.dart';
 
@@ -65,9 +66,10 @@ ${CliColors.yellow('Usage:')}
 
 ${CliColors.yellow('Commands:')}
   ${CliColors.boldGreen('create')}                     Generate a new feature using a template
-  ${CliColors.boldGreen('config')}                     Manage tool configuration (e.g. set default path)
-  ${CliColors.boldGreen('save-template')}              Create and save a custom folder structure template
-  ${CliColors.boldGreen('list-templates')}             Show all available templates (built-in + custom)
+  ${CliColors.boldGreen('config')}                     Manage tool configuration (e.g. feature path)
+  ${CliColors.boldGreen('save-template --local')}    Save a custom template locally just for this project
+  ${CliColors.boldGreen('save-template --global')}     Save a custom template globally for all projects 
+  ${CliColors.boldGreen('list-templates')}             Show all available templates with their storage source
   ${CliColors.boldGreen('show-template')}              Show detailed information about a template
   ${CliColors.boldGreen('delete-template')}            Delete a custom template
   ${CliColors.boldGreen('list-state-management')}      Show all available state management options
@@ -77,12 +79,14 @@ ${CliColors.yellow('Examples:')}
   feature_maker create
   feature_maker create --path src/modules
   feature_maker config --set-path src/features
+  feature_maker save-template --local
   feature_maker list-templates
-  feature_maker list-state-management
 
 ${CliColors.yellow('Configuration:')}
-  You can configure the default path for feature creation:
-  • feature_maker config --set-path <path>    Set global default path
+  Manage where features are created.
+  Local config:  ./.feature_maker_config.json
+
+  • feature_maker config --set-path <path>    Set path for this project
   • feature_maker config --show               Show current configuration
   • feature_maker config --reset              Reset to defaults
 
@@ -105,7 +109,7 @@ ${CliColors.yellow('Tips:')}
   • Feature files are created in: lib/features/<feature_name>/ (by default)
   • Override path with --path argument or config command
 
-${CliColors.dim('Templates are saved in: .feature_maker_templates.json')}
+${CliColors.dim('Templates are saved in: .feature_maker_templates.json (Local) or ~/.feature_maker/templates.json (Global)')}
   ''');
   }
 
@@ -137,8 +141,13 @@ ${CliColors.dim('Templates are saved in: .feature_maker_templates.json')}
     final hasPlaceholder =
         template.folders.any((f) => f.contains('{STATE_MANAGEMENT}'));
     final smIcon = hasPlaceholder ? '✓' : '✗';
+    final sourceTag = template.source == StorageScope.global
+        ? ' (Global)'
+        : template.source == StorageScope.local
+            ? ' (Local)'
+            : '';
 
-    print('   • ${CliColors.cyan(template.name)} '
+    print('   • ${CliColors.cyan(template.name)}${CliColors.dim(sourceTag)} '
         '${CliColors.dim('(${template.folders.length} folders, SM: $smIcon)')}');
 
     if (template.description != null && template.description!.isNotEmpty) {
