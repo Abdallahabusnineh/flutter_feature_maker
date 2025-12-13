@@ -23,11 +23,11 @@ class PathValidator {
       return 'Template name must be less than 50 characters long';
     }
 
-    // Check for invalid characters (allow alphanumeric, underscore, hyphen)
-    final validRegex = RegExp(r'^[a-zA-Z0-9_-]+$');
+    // Check for invalid characters (allow alphanumeric, underscore, hyphen, and spaces)
+    final validRegex = RegExp(r'^[a-zA-Z0-9_ -]+$');
     if (!validRegex.hasMatch(name)) {
       return 'Template name contains invalid characters.\n'
-          '   Allowed: letters, numbers, underscores (_), and hyphens (-)';
+          '   Allowed: letters, numbers, spaces, underscores (_), and hyphens (-)';
     }
 
     return null;

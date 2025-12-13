@@ -18,7 +18,7 @@ class SaveTemplateCommand extends BaseCommand {
   Future<void> execute() async {
     try {
       // Get template name
-      final name = _getTemplateName();
+      final name = await _getTemplateName();
       if (name == null) {
         return;
       }
@@ -155,23 +155,28 @@ class SaveTemplateCommand extends BaseCommand {
     }
   }
 
-  String? _getTemplateName() {
-    final name = userInput.prompt(CliColors.yellow('📝 Enter template name: '));
+  Future<String?> _getTemplateName() async {
+    while (true) {
+      final name =
+          userInput.prompt(CliColors.yellow('📝 Enter template name: '));
 
-    if (name == null || name.isEmpty) {
-      printer.error('Template name cannot be empty');
-      return null;
-    }
-
-    // Validate
-    final error = saveTemplateService.validateTemplateName(name);
-    error.then((err) {
-      if (err != null) {
-        printer.error(err);
+      if (name == null || name.isEmpty) {
+        printer.printValidationError(
+          'Template name cannot be empty',
+          suggestion: 'Enter a descriptive name like "my_custom_template"',
+        );
+        continue;
       }
-    });
 
-    return name;
+      // Validate template name
+      final error = await saveTemplateService.validateTemplateName(name);
+      if (error != null) {
+        printer.printValidationError(error);
+        continue;
+      }
+
+      return name;
+    }
   }
 
   List<String>? _getFolders() {
@@ -205,12 +210,22 @@ class SaveTemplateCommand extends BaseCommand {
     final validationErrors = saveTemplateService.validateFolders(folders);
     if (validationErrors.isNotEmpty) {
       print('');
-      printer.error('Invalid folder paths detected:');
+      print(CliColors.boldRed('❌ Invalid folder paths detected:'));
+      print('');
       for (final entry in validationErrors.entries) {
         if (entry.key == 'general') {
-          print(CliColors.red('   • ${entry.value}'));
+          print(CliColors.red('   ${entry.value}'));
         } else {
-          print(CliColors.red('   • "${entry.key}": ${entry.value}'));
+          // Split error message by newline to format suggestions properly
+          final lines = entry.value.split('\n');
+          print(CliColors.red('   Path: "${entry.key}"'));
+          print(CliColors.red('   Error: ${lines[0]}'));
+          if (lines.length > 1) {
+            for (var i = 1; i < lines.length; i++) {
+              print(CliColors.yellow('   ${lines[i]}'));
+            }
+          }
+          print('');
         }
       }
       return null;

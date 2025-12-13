@@ -26,6 +26,15 @@ class CliPrinter {
     print(CliColors.blue('ℹ️  $message'));
   }
 
+  /// Print validation error with optional suggestion
+  void printValidationError(String error, {String? suggestion}) {
+    print('');
+    print(CliColors.boldRed('❌ $error'));
+    if (suggestion != null && suggestion.isNotEmpty) {
+      print(CliColors.yellow('💡 Suggestion: $suggestion'));
+    }
+  }
+
   /// Print section header
   void header(String message) {
     print('\n${CliColors.boldGreen(message)}\n');
