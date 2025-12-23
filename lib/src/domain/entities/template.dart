@@ -7,6 +7,7 @@ class Template {
   final bool isBuiltIn;
   final String? description;
   final StorageScope? source; // null for built-in
+  final String? stateManagement; // Detected state management type (e.g., 'bloc', 'provider')
 
   const Template({
     required this.name,
@@ -14,6 +15,7 @@ class Template {
     this.isBuiltIn = false,
     this.description,
     this.source,
+    this.stateManagement,
   });
 
   /// Creates a copy with modified properties
@@ -23,6 +25,7 @@ class Template {
     bool? isBuiltIn,
     String? description,
     StorageScope? source,
+    String? stateManagement,
   }) {
     return Template(
       name: name ?? this.name,
@@ -30,6 +33,7 @@ class Template {
       isBuiltIn: isBuiltIn ?? this.isBuiltIn,
       description: description ?? this.description,
       source: source ?? this.source,
+      stateManagement: stateManagement ?? this.stateManagement,
     );
   }
 
@@ -39,6 +43,8 @@ class Template {
       'folders': folders,
       if (description != null && description!.isNotEmpty)
         'description': description,
+      if (stateManagement != null && stateManagement!.isNotEmpty)
+        'stateManagement': stateManagement,
     };
   }
 
@@ -49,6 +55,7 @@ class Template {
       name: name,
       folders: List<String>.from(json['folders'] as List),
       description: json['description'] as String?,
+      stateManagement: json['stateManagement'] as String?,
       isBuiltIn: false,
       source: source,
     );

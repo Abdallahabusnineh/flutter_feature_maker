@@ -69,8 +69,12 @@ class SaveTemplateCommand extends BaseCommand {
       }
 
       List<String>? folders;
+      String? detectedStateManagement;
+
       if (choice == '2') {
-        folders = await _importFromFeature();
+        final result = await _importFromFeature();
+        folders = result?['folders'] as List<String>?;
+        detectedStateManagement = result?['stateManagement'] as String?;
       } else {
         folders = _getFolders();
       }
@@ -83,7 +87,7 @@ class SaveTemplateCommand extends BaseCommand {
       final description = _getTemplateDescription();
 
       // Show preview
-      _showPreview(name, folders, description);
+      _showPreview(name, folders, description, detectedStateManagement);
 
       // Confirm save
       final shouldSave = userInput.confirm(
@@ -101,6 +105,7 @@ class SaveTemplateCommand extends BaseCommand {
         name,
         folders,
         description: description,
+        stateManagement: detectedStateManagement,
         scope: scope,
       );
       printer.printTemplateSaved(name, folders, description: description);
@@ -134,7 +139,7 @@ class SaveTemplateCommand extends BaseCommand {
     return StorageScope.global; // Default to global
   }
 
-  Future<List<String>?> _importFromFeature() async {
+  Future<Map<String, dynamic>?> _importFromFeature() async {
     print('');
     final featurePath = userInput.prompt(
       CliColors.yellow(
@@ -158,43 +163,42 @@ class SaveTemplateCommand extends BaseCommand {
 
       // Detect state management
       final detected = saveTemplateService.detectStateManagement(folders);
+      final primaryStateManagement =
+          saveTemplateService.detectPrimaryStateManagement(folders);
 
-      if (detected.isNotEmpty) {
+      if (detected.isNotEmpty && primaryStateManagement != null) {
         print('');
-        printer.info('Detected potential state management folders:');
+        printer.info(
+            'Detected state management: ${CliColors.green(primaryStateManagement)}');
+        print('   Folders:');
         for (final entry in detected.entries) {
-          print('   • ${entry.key} (${entry.value})');
+          print('   • ${entry.key}');
         }
+        print('');
+        printer.info(
+            'This template will automatically use "$primaryStateManagement" when creating features.');
+        printer.info('The state management selection step will be skipped.');
 
-        final shouldReplace = userInput.confirm(
-          CliColors.yellow(
-              '\n🔄 Replace these with {STATE_MANAGEMENT} placeholder? (y/n): '),
-        );
-
-        if (shouldReplace) {
-          final newFolders = <String>[];
-          for (final folder in folders) {
-            if (detected.containsKey(folder)) {
-              // Replace the specific part of the path
-              // e.g., presentation/bloc -> presentation/{STATE_MANAGEMENT}
-              final smType = detected[folder]!;
-              // Simple replacement for now - replace the last segment if it matches
-              if (folder.endsWith(smType) || folder.endsWith('${smType}s')) {
-                final parent = folder.substring(0, folder.lastIndexOf('/'));
-                newFolders.add('$parent/{STATE_MANAGEMENT}');
-              } else {
-                // Fallback: just replace the whole thing if it's exact match
-                newFolders.add(folder.replaceAll(smType, '{STATE_MANAGEMENT}'));
-              }
-            } else {
-              newFolders.add(folder);
-            }
-          }
-          return newFolders;
-        }
+        return {
+          'folders': folders,
+          'stateManagement': primaryStateManagement,
+        };
       }
 
-      return folders;
+      // Check if template has {STATE_MANAGEMENT} placeholder
+      final hasPlaceholder =
+          folders.any((f) => f.contains('{STATE_MANAGEMENT}'));
+      if (hasPlaceholder) {
+        print('');
+        printer.info('Template contains {STATE_MANAGEMENT} placeholder.');
+        printer.info(
+            'Users will be able to choose state management when creating features.');
+      }
+
+      return {
+        'folders': folders,
+        'stateManagement': null,
+      };
     } catch (e) {
       printer.error('Failed to import feature: $e');
       return null;
@@ -324,7 +328,8 @@ class SaveTemplateCommand extends BaseCommand {
     return (description == null || description.isEmpty) ? null : description;
   }
 
-  void _showPreview(String name, List<String> folders, String? description) {
+  void _showPreview(String name, List<String> folders, String? description,
+      String? stateManagement) {
     print('');
     print(CliColors.boldGreen('📋 Template Preview: "$name"'));
     if (description != null && description.isNotEmpty) {
@@ -380,7 +385,14 @@ class SaveTemplateCommand extends BaseCommand {
     print('');
     final hasPlaceholder = folders.any((f) => f.contains('{STATE_MANAGEMENT}'));
     print(CliColors.dim('Total folders: ${folders.length}'));
-    print(CliColors.dim(
-        'Uses state management: ${hasPlaceholder ? "Yes ✓" : "No ✗"}'));
+
+    if (stateManagement != null) {
+      print(CliColors.dim(
+          'State management: ${CliColors.green(stateManagement)} ✓'));
+    } else if (hasPlaceholder) {
+      print(CliColors.dim('Uses state management: Yes ✓ (dynamic)'));
+    } else {
+      print(CliColors.dim('Uses state management: No ✗'));
+    }
   }
 }

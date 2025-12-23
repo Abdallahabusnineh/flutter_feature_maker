@@ -283,12 +283,38 @@ class $serviceClassName {
     try {
       final rootDir = outputDirectory ?? p.join(basePath, 'features');
       final stateFolder = feature.stateManagement.folderName;
+
+      // Find the actual path for state management in the resolved folders
+      // It might be 'bloc', 'presentation/bloc', 'core/state/bloc', etc.
+      String? relativeStatePath;
+
+      for (final folder in feature.resolvedFolders) {
+        if (folder.endsWith(stateFolder) ||
+            folder.endsWith('${stateFolder}s')) {
+          // Basic matching: if folder ends with 'bloc' or 'blocs'
+          relativeStatePath = folder;
+          break;
+        }
+      }
+
+      // If not found, default to presentation layer (legacy behavior)
+      // but ensure directory exists.
+      // But typically if it's not in resolvedFolders, createFeatureFolders won't have created it.
+      if (relativeStatePath == null) {
+        relativeStatePath = p.join('presentation', stateFolder);
+        print('DEBUG: State folder fallback: $relativeStatePath');
+      }
+
       final targetPath = p.join(
         rootDir,
         feature.snakeCaseName,
-        'presentation',
-        stateFolder,
+        relativeStatePath,
       );
+
+      // Ensure target directory exists (in case it wasn't in the template but we defaulted to it)
+      if (!await fileSystem.directoryExists(targetPath)) {
+        await fileSystem.createDirectory(targetPath);
+      }
 
       // Create main state management file
       await _createMainStateFile(
@@ -297,12 +323,14 @@ class $serviceClassName {
         feature.stateManagement,
       );
 
+      final smName = feature.stateManagement.name.toLowerCase();
+
       // Create additional files for BLoC/Cubit
-      if (feature.stateManagement.name == 'bloc') {
+      if (smName == 'bloc') {
         await _createBlocEventFile(targetPath, feature.snakeCaseName);
         await _createBlocStateFile(targetPath, feature.snakeCaseName);
       }
-      if (feature.stateManagement.name == 'cubit') {
+      if (smName == 'cubit') {
         await _createCubitStateFile(targetPath, feature.snakeCaseName);
       }
     } catch (_) {

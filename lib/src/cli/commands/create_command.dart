@@ -53,11 +53,28 @@ class CreateCommand extends BaseCommand {
         return;
       }
 
-      // Select state management
-      final stateManagement = _selectStateManagement();
-      if (stateManagement == null) {
-        printer.error('Invalid state management selection');
-        return;
+      // Select state management (or use template's predefined one)
+      StateManagementOption? stateManagement;
+
+      if (template.stateManagement != null) {
+        // Template has a predefined state management, use it
+        stateManagement =
+            stateManagementService.findOption(template.stateManagement!);
+        if (stateManagement == null) {
+          printer.error(
+              'Invalid state management in template: ${template.stateManagement}');
+          return;
+        }
+        print('');
+        printer.info(
+            'Using template\'s state management: ${stateManagement.name}');
+      } else {
+        // Template doesn't have predefined state management, ask user
+        stateManagement = _selectStateManagement();
+        if (stateManagement == null) {
+          printer.error('Invalid state management selection');
+          return;
+        }
       }
 
       // Get feature name

@@ -140,7 +140,8 @@ ${CliColors.dim('Templates are saved in: .feature_maker_templates.json (Local) o
   void _printTemplate(Template template) {
     final hasPlaceholder =
         template.folders.any((f) => f.contains('{STATE_MANAGEMENT}'));
-    final smIcon = hasPlaceholder ? '✓' : '✗';
+    final hasStateManagement = template.stateManagement != null || hasPlaceholder;
+    final smIcon = hasStateManagement ? '✓' : '✗';
     final sourceTag = template.source == StorageScope.global
         ? ' (Global)'
         : template.source == StorageScope.local
