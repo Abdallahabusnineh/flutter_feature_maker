@@ -6,6 +6,7 @@ import '../../domain/entities/feature.dart';
 import '../../domain/entities/state_management_option.dart';
 import '../../domain/entities/template.dart';
 import '../../domain/repositories/i_user_input.dart';
+import '../../utils/path_validator.dart';
 import '../../utils/string_utils.dart';
 import 'base_command.dart';
 
@@ -30,6 +31,12 @@ class CreateCommand extends BaseCommand {
       abbr: 'p',
       help: 'Output directory for the feature (overrides config default)',
       valueHelp: 'lib/features',
+    );
+    argParser.addFlag(
+      'force',
+      abbr: 'f',
+      negatable: false,
+      help: 'Overwrite an existing feature of the same name without aborting',
     );
   }
 
@@ -95,8 +102,16 @@ class CreateCommand extends BaseCommand {
         basePath = await configService.getBasePath();
       }
 
+      final force = argResults?['force'] as bool? ?? false;
+
       // Create feature
-      await _createFeature(template, stateManagement, featureName, basePath);
+      await _createFeature(
+        template,
+        stateManagement,
+        featureName,
+        basePath,
+        force: force,
+      );
     } catch (e) {
       printer.error('Failed to create feature: $e');
     }
@@ -147,19 +162,28 @@ class CreateCommand extends BaseCommand {
   String? _getFeatureName() {
     final name = userInput.prompt('\n🎯 Enter feature name: ');
 
-    if (name == null || name.isEmpty) {
+    // Null means end-of-input (e.g. piped stdin exhausted); abort instead of
+    // re-prompting to avoid an infinite loop.
+    if (name == null) {
       return null;
     }
 
-    return name;
+    final error = PathValidator.validateFeatureName(name);
+    if (error != null) {
+      printer.error(error);
+      return _getFeatureName();
+    }
+
+    return name.trim();
   }
 
   Future<void> _createFeature(
     Template template,
     StateManagementOption stateManagement,
     String featureName,
-    String outputDirectory,
-  ) async {
+    String outputDirectory, {
+    bool force = false,
+  }) async {
     final snakeCaseName = StringUtils.toSnakeCase(featureName);
 
     // Replace state management placeholder
@@ -176,6 +200,22 @@ class CreateCommand extends BaseCommand {
       stateManagement: stateManagement,
       resolvedFolders: resolvedFolders,
     );
+
+    // Abort if the feature already exists, unless --force was passed. Without
+    // this the tool silently skips existing folders and reports success,
+    // hiding the fact that nothing was (re)generated.
+    if (!force &&
+        await createFeatureService.featureExists(
+          feature,
+          outputDirectory: outputDirectory,
+        )) {
+      printer.error(
+        'Feature "$snakeCaseName" already exists at '
+        '${createFeatureService.featureRootPath(feature, outputDirectory: outputDirectory)}.\n'
+        '   Re-run with --force to add missing folders/files.',
+      );
+      return;
+    }
 
     // Create folders
     final createdPaths = await createFeatureService.createFeatureFolders(

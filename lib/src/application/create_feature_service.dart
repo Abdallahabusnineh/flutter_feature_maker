@@ -12,19 +12,28 @@ class CreateFeatureService {
 
   CreateFeatureService({required this.fileSystem, this.basePath = 'lib'});
 
+  /// The root directory where the feature will be generated.
+  String featureRootPath(Feature feature, {String? outputDirectory}) {
+    final rootDir = outputDirectory ?? p.join(basePath, 'features');
+    return p.join(rootDir, feature.snakeCaseName);
+  }
+
+  /// Whether the feature's root directory already exists.
+  Future<bool> featureExists(Feature feature, {String? outputDirectory}) {
+    return fileSystem.directoryExists(
+      featureRootPath(feature, outputDirectory: outputDirectory),
+    );
+  }
+
   /// Create all folders for a feature
   Future<List<String>> createFeatureFolders(Feature feature,
       {String? outputDirectory}) async {
     final createdPaths = <String>[];
 
-    final rootDir = outputDirectory ?? p.join(basePath, 'features');
+    final featureRoot = featureRootPath(feature, outputDirectory: outputDirectory);
 
     for (final folder in feature.resolvedFolders) {
-      final fullPath = p.join(
-        rootDir,
-        feature.snakeCaseName,
-        folder,
-      );
+      final fullPath = p.join(featureRoot, folder);
 
       if (!await fileSystem.directoryExists(fullPath)) {
         await fileSystem.createDirectory(fullPath);
@@ -40,7 +49,6 @@ class CreateFeatureService {
       {String? outputDirectory}) async {
     await _createScreenFiles(feature, outputDirectory: outputDirectory);
     await _createViewModelFiles(feature, outputDirectory: outputDirectory);
-    await _createControllerFiles(feature, outputDirectory: outputDirectory);
     await _createServiceFiles(feature, outputDirectory: outputDirectory);
     await _createStateManagementFiles(feature,
         outputDirectory: outputDirectory);
@@ -49,7 +57,8 @@ class CreateFeatureService {
   /// Create screen files in folders containing 'view' or 'screens' (but NOT 'viewmodels')
   Future<void> _createScreenFiles(Feature feature,
       {String? outputDirectory}) async {
-    final rootDir = outputDirectory ?? p.join(basePath, 'features');
+    final featureRoot =
+        featureRootPath(feature, outputDirectory: outputDirectory);
 
     // Find all folders that should have screen files
     final screenFolders = feature.resolvedFolders.where((folder) {
@@ -64,19 +73,17 @@ class CreateFeatureService {
 
     // Create a screen file in each applicable folder
     for (final folder in screenFolders) {
-      try {
-        final screenPath = p.join(
-          rootDir,
-          feature.snakeCaseName,
-          folder,
-          '${feature.snakeCaseName}_screen.dart',
-        );
+      final screenPath = p.join(
+        featureRoot,
+        folder,
+        '${feature.snakeCaseName}_screen.dart',
+      );
 
-        final screenClassName = StringUtils.toPascalCase(
-          '${feature.snakeCaseName}_screen',
-        );
+      final screenClassName = StringUtils.toPascalCase(
+        '${feature.snakeCaseName}_screen',
+      );
 
-        final content = '''import 'package:flutter/material.dart';
+      final content = '''import 'package:flutter/material.dart';
 
 class $screenClassName extends StatelessWidget {
   const $screenClassName({super.key});
@@ -92,67 +99,57 @@ class $screenClassName extends StatelessWidget {
 }
 ''';
 
-        if (!await fileSystem.fileExists(screenPath)) {
-          await fileSystem.writeFile(screenPath, content);
-        }
-      } catch (_) {
-        // Folder might not exist yet, silently skip
+      if (!await fileSystem.fileExists(screenPath)) {
+        await fileSystem.writeFile(screenPath, content);
       }
     }
   }
 
-  /// Create state management files in 'viewmodels' folders (for MVVM)
+  /// Create state management files in the feature's logic folders — the
+  /// 'viewmodels' folder for MVVM and the 'controllers' folder for MVC.
   Future<void> _createViewModelFiles(Feature feature,
       {String? outputDirectory}) async {
-    final rootDir = outputDirectory ?? p.join(basePath, 'features');
+    final featureRoot =
+        featureRootPath(feature, outputDirectory: outputDirectory);
 
-    // Find all viewmodels folders
-    final viewModelFolders = feature.resolvedFolders.where((folder) {
+    final logicFolders = feature.resolvedFolders.where((folder) {
       final lowerFolder = folder.toLowerCase();
-      return lowerFolder.contains('viewmodel');
+      return lowerFolder.contains('viewmodel') ||
+          lowerFolder.contains('controller');
     }).toList();
 
-    // Create state management files in each viewmodels folder
-    for (final folder in viewModelFolders) {
-      try {
-        final folderPath = p.join(
-          rootDir,
-          feature.snakeCaseName,
-          folder,
-        );
+    for (final folder in logicFolders) {
+      await _createStateManagementFilesInFolder(
+        p.join(featureRoot, folder),
+        feature,
+      );
+    }
+  }
 
-        // Create files based on state management type
-        switch (feature.stateManagement.name) {
-          case 'bloc':
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_bloc.dart');
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_event.dart');
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_state.dart');
-            break;
-          case 'cubit':
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_cubit.dart');
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_state.dart');
-            break;
-          case 'provider':
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_provider.dart');
-            break;
-          case 'riverpod':
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_provider.dart');
-            break;
-          case 'getx':
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_controller.dart');
-            break;
-        }
-      } catch (_) {
-        // Folder might not exist yet, silently skip
-      }
+  /// Create the set of state management files matching the feature's state
+  /// management choice inside the given folder.
+  Future<void> _createStateManagementFilesInFolder(
+      String folderPath, Feature feature) async {
+    final name = feature.snakeCaseName;
+    switch (feature.stateManagement.name) {
+      case 'bloc':
+        await _createEmptyFile(folderPath, '${name}_bloc.dart');
+        await _createEmptyFile(folderPath, '${name}_event.dart');
+        await _createEmptyFile(folderPath, '${name}_state.dart');
+        break;
+      case 'cubit':
+        await _createEmptyFile(folderPath, '${name}_cubit.dart');
+        await _createEmptyFile(folderPath, '${name}_state.dart');
+        break;
+      case 'provider':
+        await _createEmptyFile(folderPath, '${name}_provider.dart');
+        break;
+      case 'riverpod':
+        await _createEmptyFile(folderPath, '${name}_provider.dart');
+        break;
+      case 'getx':
+        await _createEmptyFile(folderPath, '${name}_controller.dart');
+        break;
     }
   }
 
@@ -164,65 +161,11 @@ class $screenClassName extends StatelessWidget {
     }
   }
 
-  /// Create state management files in 'controllers' folders (for MVC)
-  Future<void> _createControllerFiles(Feature feature,
-      {String? outputDirectory}) async {
-    final rootDir = outputDirectory ?? p.join(basePath, 'features');
-
-    // Find all controllers folders
-    final controllerFolders = feature.resolvedFolders.where((folder) {
-      final lowerFolder = folder.toLowerCase();
-      return lowerFolder.contains('controller');
-    }).toList();
-
-    // Create state management files in each controllers folder
-    for (final folder in controllerFolders) {
-      try {
-        final folderPath = p.join(
-          rootDir,
-          feature.snakeCaseName,
-          folder,
-        );
-
-        // Create files based on state management type (same as MVVM)
-        switch (feature.stateManagement.name) {
-          case 'bloc':
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_bloc.dart');
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_event.dart');
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_state.dart');
-            break;
-          case 'cubit':
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_cubit.dart');
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_state.dart');
-            break;
-          case 'provider':
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_provider.dart');
-            break;
-          case 'riverpod':
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_provider.dart');
-            break;
-          case 'getx':
-            await _createEmptyFile(
-                folderPath, '${feature.snakeCaseName}_controller.dart');
-            break;
-        }
-      } catch (_) {
-        // Folder might not exist yet, silently skip
-      }
-    }
-  }
-
   /// Create Service files in 'services' folders (for MVVM)
   Future<void> _createServiceFiles(Feature feature,
       {String? outputDirectory}) async {
-    final rootDir = outputDirectory ?? p.join(basePath, 'features');
+    final featureRoot =
+        featureRootPath(feature, outputDirectory: outputDirectory);
 
     // Find all services folders
     final serviceFolders = feature.resolvedFolders.where((folder) {
@@ -232,19 +175,17 @@ class $screenClassName extends StatelessWidget {
 
     // Create a Service file in each applicable folder
     for (final folder in serviceFolders) {
-      try {
-        final servicePath = p.join(
-          rootDir,
-          feature.snakeCaseName,
-          folder,
-          '${feature.snakeCaseName}_service.dart',
-        );
+      final servicePath = p.join(
+        featureRoot,
+        folder,
+        '${feature.snakeCaseName}_service.dart',
+      );
 
-        final serviceClassName = StringUtils.toPascalCase(
-          '${feature.snakeCaseName}_service',
-        );
+      final serviceClassName = StringUtils.toPascalCase(
+        '${feature.snakeCaseName}_service',
+      );
 
-        final content = '''/// Service for ${feature.snakeCaseName}
+      final content = '''/// Service for ${feature.snakeCaseName}
 /// Handles data operations and business logic
 class $serviceClassName {
   // TODO: Add your dependencies here (repositories, APIs, etc.)
@@ -268,11 +209,8 @@ class $serviceClassName {
 }
 ''';
 
-        if (!await fileSystem.fileExists(servicePath)) {
-          await fileSystem.writeFile(servicePath, content);
-        }
-      } catch (_) {
-        // Folder might not exist yet, silently skip
+      if (!await fileSystem.fileExists(servicePath)) {
+        await fileSystem.writeFile(servicePath, content);
       }
     }
   }
@@ -280,58 +218,50 @@ class $serviceClassName {
   /// Create state management files
   Future<void> _createStateManagementFiles(Feature feature,
       {String? outputDirectory}) async {
-    try {
-      final rootDir = outputDirectory ?? p.join(basePath, 'features');
-      final stateFolder = feature.stateManagement.folderName;
+    final featureRoot =
+        featureRootPath(feature, outputDirectory: outputDirectory);
+    final stateFolder = feature.stateManagement.folderName;
 
-      // Find the actual path for state management in the resolved folders
-      // It might be 'bloc', 'presentation/bloc', 'core/state/bloc', etc.
-      String? relativeStatePath;
+    // Find the actual path for state management in the resolved folders
+    // It might be 'bloc', 'presentation/bloc', 'core/state/bloc', etc.
+    String? relativeStatePath;
 
-      for (final folder in feature.resolvedFolders) {
-        if (folder.endsWith(stateFolder) ||
-            folder.endsWith('${stateFolder}s')) {
-          // Basic matching: if folder ends with 'bloc' or 'blocs'
-          relativeStatePath = folder;
-          break;
-        }
+    for (final folder in feature.resolvedFolders) {
+      if (folder.endsWith(stateFolder) || folder.endsWith('${stateFolder}s')) {
+        // Basic matching: if folder ends with 'bloc' or 'blocs'
+        relativeStatePath = folder;
+        break;
       }
+    }
 
-      // If not found, default to presentation layer (legacy behavior)
-      // but ensure directory exists.
-      // But typically if it's not in resolvedFolders, createFeatureFolders won't have created it.
-      relativeStatePath ??= p.join('presentation', stateFolder);
+    // If not found, default to presentation layer (legacy behavior)
+    // but ensure directory exists.
+    // But typically if it's not in resolvedFolders, createFeatureFolders won't have created it.
+    relativeStatePath ??= p.join('presentation', stateFolder);
 
-      final targetPath = p.join(
-        rootDir,
-        feature.snakeCaseName,
-        relativeStatePath,
-      );
+    final targetPath = p.join(featureRoot, relativeStatePath);
 
-      // Ensure target directory exists (in case it wasn't in the template but we defaulted to it)
-      if (!await fileSystem.directoryExists(targetPath)) {
-        await fileSystem.createDirectory(targetPath);
-      }
+    // Ensure target directory exists (in case it wasn't in the template but we defaulted to it)
+    if (!await fileSystem.directoryExists(targetPath)) {
+      await fileSystem.createDirectory(targetPath);
+    }
 
-      // Create main state management file
-      await _createMainStateFile(
-        targetPath,
-        feature.snakeCaseName,
-        feature.stateManagement,
-      );
+    // Create main state management file
+    await _createMainStateFile(
+      targetPath,
+      feature.snakeCaseName,
+      feature.stateManagement,
+    );
 
-      final smName = feature.stateManagement.name.toLowerCase();
+    final smName = feature.stateManagement.name.toLowerCase();
 
-      // Create additional files for BLoC/Cubit
-      if (smName == 'bloc') {
-        await _createBlocEventFile(targetPath, feature.snakeCaseName);
-        await _createBlocStateFile(targetPath, feature.snakeCaseName);
-      }
-      if (smName == 'cubit') {
-        await _createCubitStateFile(targetPath, feature.snakeCaseName);
-      }
-    } catch (_) {
-      // State management folder might not exist in template, silently skip
+    // Create additional files for BLoC/Cubit
+    if (smName == 'bloc') {
+      await _createBlocEventFile(targetPath, feature.snakeCaseName);
+      await _createBlocStateFile(targetPath, feature.snakeCaseName);
+    }
+    if (smName == 'cubit') {
+      await _createCubitStateFile(targetPath, feature.snakeCaseName);
     }
   }
 

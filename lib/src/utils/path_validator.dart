@@ -33,6 +33,31 @@ class PathValidator {
     return null;
   }
 
+  /// Validates a feature name
+  /// Returns null if valid, or an error message if invalid
+  static String? validateFeatureName(String name) {
+    final trimmed = name.trim();
+
+    if (trimmed.isEmpty) {
+      return 'Feature name cannot be empty';
+    }
+
+    // Allow letters, numbers, spaces, underscores, and hyphens
+    final validRegex = RegExp(r'^[a-zA-Z0-9_ -]+$');
+    if (!validRegex.hasMatch(trimmed)) {
+      return 'Feature name contains invalid characters.\n'
+          '   Allowed: letters, numbers, spaces, underscores (_), and hyphens (-)';
+    }
+
+    // Must contain at least one alphanumeric character, otherwise the
+    // snake_case conversion would produce an empty folder name.
+    if (!RegExp(r'[a-zA-Z0-9]').hasMatch(trimmed)) {
+      return 'Feature name must contain at least one letter or number';
+    }
+
+    return null;
+  }
+
   /// Validates a folder path and returns an error message if invalid
   /// Returns null if the path is valid
   static String? validatePath(String path) {

@@ -26,10 +26,10 @@ Unblocks publishing, fast tests, and installing without Flutter. Do this first.
 Ship-blockers for trust.
 
 - [x] 1.1 Remove the `print('DEBUG: State folder fallback...')` in `create_feature_service.dart:305`.
-- [ ] 1.2 Replace silent `catch (_) {}` (create service + `_loadTemplatesFromScope`) with real error surfacing — a corrupt file or failed write must not report success.
-- [ ] 1.3 Validate the feature name in `create` (`PathValidator` is currently never called on it) — reject empty/invalid, re-prompt interactively.
-- [ ] 1.4 Handle "feature already exists": detect populated target folder, warn, abort or require `--force`.
-- [ ] 1.5 De-duplicate the three state-management file generators (`_createViewModelFiles`, `_createControllerFiles`, `_createStateManagementFiles`) into one; tighten `endsWith('bloc')/'blocs'` matching so files aren't double-created or misplaced.
+- [x] 1.2 Replace silent `catch (_) {}` (create service + `_loadTemplatesFromScope`) with real error surfacing — a corrupt file or failed write must not report success.
+- [x] 1.3 Validate the feature name in `create` (`PathValidator.validateFeatureName`) — reject empty/invalid, re-prompt interactively (abort on EOF to avoid infinite loop).
+- [x] 1.4 Handle "feature already exists": abort with a clear message unless `--force`/`-f` is passed.
+- [~] 1.5 **Partial.** Merged the two byte-identical generators (`_createViewModelFiles` + `_createControllerFiles`) into one and removed the swallowing try/catch. **Still TODO (do with Phase 3 tests):** the `endsWith('bloc')/'blocs'` fallback in `_createStateManagementFiles` still spawns a stray `presentation/<sm>` folder for templates that have no SM folder (e.g. MVVM + bloc creates both `viewmodels/` and `presentation/bloc/`). Needs a test matrix before touching.
 
 ## Phase 2 — Non-interactive mode
 

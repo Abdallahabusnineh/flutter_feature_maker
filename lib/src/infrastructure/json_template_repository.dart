@@ -118,7 +118,12 @@ class JsonTemplateRepository implements ITemplateRepository {
         ),
       );
     } catch (e) {
-      return {};
+      // A parse failure means the template file is corrupt. Surface it with the
+      // path so the user can fix or delete it, rather than silently pretending
+      // there are no custom templates.
+      throw FormatException(
+        'Failed to read ${scope.name} templates file "${file.path}": $e',
+      );
     }
   }
 
