@@ -10,6 +10,7 @@ import '../domain/repositories/i_file_system.dart';
 import '../domain/repositories/i_template_repository.dart';
 import '../domain/repositories/i_user_input.dart';
 import '../infrastructure/json_config_repository.dart';
+import '../version.dart';
 import 'commands/base_command.dart';
 import 'commands/config_command.dart';
 import 'commands/create_command.dart';
@@ -47,6 +48,14 @@ class CommandRunner {
 
     final commandName = args[0];
 
+    // Version is handled before command dispatch so it works with no config.
+    if (commandName == 'version' ||
+        commandName == '--version' ||
+        commandName == '-v') {
+      print('feature_maker $packageVersion');
+      return;
+    }
+
     try {
       final command = _createCommand(commandName);
 
@@ -72,6 +81,12 @@ class CommandRunner {
       }
 
       await command.execute();
+
+      // A command may handle its own error and return; still exit non-zero so
+      // scripts and CI can detect the failure.
+      if (printer.hadError) {
+        exit(1);
+      }
     } catch (e) {
       printer.error('Error: $e');
       exit(1);

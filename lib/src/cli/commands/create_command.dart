@@ -27,6 +27,24 @@ class CreateCommand extends BaseCommand {
     required this.configService,
   }) {
     argParser.addOption(
+      'name',
+      abbr: 'n',
+      help: 'Feature name (skips the interactive prompt)',
+      valueHelp: 'authentication',
+    );
+    argParser.addOption(
+      'template',
+      abbr: 't',
+      help: 'Template name or number (skips the interactive prompt)',
+      valueHelp: 'Clean',
+    );
+    argParser.addOption(
+      'state',
+      abbr: 's',
+      help: 'State management name or number (skips the interactive prompt)',
+      valueHelp: 'bloc',
+    );
+    argParser.addOption(
       'path',
       abbr: 'p',
       help: 'Output directory for the feature (overrides config default)',
@@ -53,41 +71,22 @@ class CreateCommand extends BaseCommand {
         return;
       }
 
-      // Select template
-      final template = await _selectTemplate(allTemplates);
+      // Resolve template (from --template flag or interactive prompt)
+      final template = await _resolveTemplate(allTemplates);
       if (template == null) {
-        printer.error('Template not found');
         return;
       }
 
-      // Select state management (or use template's predefined one)
-      StateManagementOption? stateManagement;
-
-      if (template.stateManagement != null) {
-        // Template has a predefined state management, use it
-        stateManagement =
-            stateManagementService.findOption(template.stateManagement!);
-        if (stateManagement == null) {
-          printer.error(
-              'Invalid state management in template: ${template.stateManagement}');
-          return;
-        }
-        print('');
-        printer.info(
-            'Using template\'s state management: ${stateManagement.name}');
-      } else {
-        // Template doesn't have predefined state management, ask user
-        stateManagement = _selectStateManagement();
-        if (stateManagement == null) {
-          printer.error('Invalid state management selection');
-          return;
-        }
+      // Resolve state management (template's predefined one, --state flag,
+      // or interactive prompt)
+      final stateManagement = _resolveStateManagement(template);
+      if (stateManagement == null) {
+        return;
       }
 
-      // Get feature name
-      final featureName = _getFeatureName();
+      // Resolve feature name (from --name flag or interactive prompt)
+      final featureName = _resolveFeatureName();
       if (featureName == null) {
-        printer.error('Feature name cannot be empty');
         return;
       }
 
@@ -117,23 +116,74 @@ class CreateCommand extends BaseCommand {
     }
   }
 
+  /// Look up a template by 1-based index or by name.
+  Future<Template?> _findTemplate(String value) async {
+    final index = int.tryParse(value);
+    if (index != null) {
+      return templatesService.findTemplateByIndex(index);
+    }
+    return templatesService.findTemplateByName(value);
+  }
+
+  /// Resolve the template from the `--template` flag, or prompt for it.
+  Future<Template?> _resolveTemplate(List<Template> templates) async {
+    final flag = argResults?['template'] as String?;
+    if (flag != null && flag.isNotEmpty) {
+      final template = await _findTemplate(flag);
+      if (template == null) {
+        printer.error('Template "$flag" not found');
+      }
+      return template;
+    }
+    return _selectTemplate(templates);
+  }
+
   Future<Template?> _selectTemplate(List<Template> templates) async {
     printer.printTemplateSelection(templates);
 
     final input = userInput.prompt('\n📝 Enter template name (or number): ');
 
+    // Null means end-of-input (e.g. non-interactive / piped stdin exhausted).
     if (input == null || input.isEmpty) {
+      printer.error(
+        'No template selected. Pass --template <name> for non-interactive use.',
+      );
       return null;
     }
 
-    // Try to parse as index
-    final index = int.tryParse(input);
-    if (index != null) {
-      return templatesService.findTemplateByIndex(index);
+    final template = await _findTemplate(input);
+    if (template == null) {
+      printer.error('Template "$input" not found');
+    }
+    return template;
+  }
+
+  /// Resolve state management: the template's predefined choice, the `--state`
+  /// flag, or an interactive prompt.
+  StateManagementOption? _resolveStateManagement(Template template) {
+    if (template.stateManagement != null) {
+      final option =
+          stateManagementService.findOption(template.stateManagement!);
+      if (option == null) {
+        printer.error(
+            'Invalid state management in template: ${template.stateManagement}');
+        return null;
+      }
+      print('');
+      printer.info("Using template's state management: ${option.name}");
+      return option;
     }
 
-    // Find by name
-    return templatesService.findTemplateByName(input);
+    final flag = argResults?['state'] as String?;
+    if (flag != null && flag.isNotEmpty) {
+      final option = stateManagementService.findOption(flag);
+      if (option == null) {
+        printer.error('State management "$flag" not found');
+      }
+      return option;
+    }
+
+    return _selectStateManagement();
   }
 
   StateManagementOption? _selectStateManagement() {
@@ -144,13 +194,16 @@ class CreateCommand extends BaseCommand {
       '\n📝 Enter state management (name or number): ',
     );
 
-    if (input == null || input.isEmpty) {
-      printer.error('State management cannot be empty');
-      return _selectStateManagement();
+    // Null means end-of-input; abort instead of re-prompting forever.
+    if (input == null) {
+      printer.error(
+        'No state management selected. Pass --state <name> for '
+        'non-interactive use.',
+      );
+      return null;
     }
 
     final option = stateManagementService.findOption(input);
-
     if (option == null) {
       printer.error('State management "$input" not found');
       return _selectStateManagement();
@@ -159,12 +212,29 @@ class CreateCommand extends BaseCommand {
     return option;
   }
 
+  /// Resolve the feature name from the `--name` flag, or prompt for it.
+  String? _resolveFeatureName() {
+    final flag = argResults?['name'] as String?;
+    if (flag != null && flag.isNotEmpty) {
+      final error = PathValidator.validateFeatureName(flag);
+      if (error != null) {
+        printer.error(error);
+        return null;
+      }
+      return flag.trim();
+    }
+    return _getFeatureName();
+  }
+
   String? _getFeatureName() {
     final name = userInput.prompt('\n🎯 Enter feature name: ');
 
     // Null means end-of-input (e.g. piped stdin exhausted); abort instead of
     // re-prompting to avoid an infinite loop.
     if (name == null) {
+      printer.error(
+        'No feature name provided. Pass --name <name> for non-interactive use.',
+      );
       return null;
     }
 

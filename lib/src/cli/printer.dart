@@ -7,6 +7,10 @@ import 'colors.dart';
 
 /// Handles formatted output to the terminal
 class CliPrinter {
+  /// Whether any error has been printed. Used by the runner to set a non-zero
+  /// process exit code even when a command handles its own error and returns.
+  bool hadError = false;
+
   /// Print success message
   void success(String message) {
     print(CliColors.boldGreen('✅ $message'));
@@ -14,6 +18,7 @@ class CliPrinter {
 
   /// Print error message
   void error(String message) {
+    hadError = true;
     print(CliColors.boldRed('❌ $message'));
   }
 
@@ -29,6 +34,7 @@ class CliPrinter {
 
   /// Print validation error with optional suggestion
   void printValidationError(String error, {String? suggestion}) {
+    hadError = true;
     print('');
     print(CliColors.boldRed('❌ $error'));
     if (suggestion != null && suggestion.isNotEmpty) {
@@ -73,10 +79,12 @@ ${CliColors.yellow('Commands:')}
   ${CliColors.boldGreen('show-template')}              Show detailed information about a template
   ${CliColors.boldGreen('delete-template')}            Delete a custom template
   ${CliColors.boldGreen('list-state-management')}      Show all available state management options
+  ${CliColors.boldGreen('version')}                    Show the installed version
   ${CliColors.boldGreen('help')}                       Show this help message
 
 ${CliColors.yellow('Examples:')}
   feature_maker create
+  feature_maker create --name auth --template Clean --state bloc
   feature_maker create --path src/modules
   feature_maker config --set-path src/features
   feature_maker save-template --local

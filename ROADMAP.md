@@ -35,10 +35,10 @@ Ship-blockers for trust.
 
 Makes it usable in scripts/CI. Depends on Phase 1's validation.
 
-- [ ] 2.1 Add flags to `create`: `--name`, `--template`, `--state` (alongside `--path`). All provided → skip prompts; partial → prompt only for what's missing.
-- [ ] 2.2 Add a global `--version` / `version` command.
-- [ ] 2.3 Fail cleanly when stdin is not a TTY and required flags are missing (instead of hanging).
-- [ ] 2.4 Ensure every command returns a proper exit code (0 success / non-zero on error).
+- [x] 2.1 Added `--name/-n`, `--template/-t`, `--state/-s` to `create` (alongside `--path`). All provided → skip prompts; partial → prompt only for what's missing.
+- [x] 2.2 Added `version` / `--version` / `-v` (reads `lib/src/version.dart`), handled before command dispatch.
+- [x] 2.3 Interactive prompts now abort with a clear "pass --flag" message on EOF instead of hanging/looping (fixed the `_selectStateManagement` infinite recursion).
+- [x] 2.4 Commands now exit non-zero on failure: `CliPrinter.error` sets `hadError`, and the runner exits 1 after a command returns with an error.
 
 ## Phase 3 — Tests (safety net)
 
