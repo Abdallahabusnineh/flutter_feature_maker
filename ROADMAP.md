@@ -46,8 +46,8 @@ Trivial once pure Dart. Do after Phase 1–2 to lock in fixed behavior.
 
 - [x] 3.1 Unit tests: `PathValidator`, `StringUtils` (snake/pascal), placeholder replacement.
 - [x] 3.2 Service tests for `CreateFeatureService` with an in-memory `IFileSystem` mock (`test/support/in_memory_file_system.dart`) — assert exact tree per template × state-management combo.
-- [ ] 3.3 Repository tests for `JsonTemplateRepository` (save/load/delete, global vs local override, old-list vs new-map format). Needs `StorageService` made injectable/temp-dir-friendly first.
-- [ ] 3.4 A `create` command test driving a mock `IUserInput` (replaces brittle `script_test.sh` stdin-piping).
+- [x] 3.3 Repository tests for `JsonTemplateRepository` (save/load/delete, global vs local override, legacy list format, corrupt-file FormatException). Enabled by making `StorageService` accept `globalPathOverride`/`localPathOverride`.
+- [x] 3.4 `create` command tests driving a `FakeUserInput` — flag-driven, interactive, invalid inputs, and the duplicate/`--force` paths — asserting on `printer.hadError` and the generated tree.
 - [x] 3.5 Cover the combos `script_test.sh` exercises (4 templates × 5 state mgmt) as automated cases.
 
 ## Phase 4 — Publishing polish
