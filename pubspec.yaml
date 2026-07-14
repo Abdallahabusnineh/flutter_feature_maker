@@ -1,25 +1,22 @@
 name: flutter_feature_maker
-description: "A powerful CLI tool for generating Flutter feature structures using clean architecture and built-in templates, with support for state management and custom templates."
+description: A CLI tool for scaffolding Flutter feature folders using clean architecture, built-in and custom templates, and state management support.
 version: 1.0.0
-publish_to: "none"
+
+# TODO: point these at the real repository before publishing.
+# repository: https://github.com/<owner>/flutter_feature_maker
+# homepage: https://github.com/<owner>/flutter_feature_maker
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
 
 dependencies:
-  flutter:
-    sdk: flutter
   path: ^1.9.1
   args: ^2.4.2
-  cupertino_icons: ^1.0.8
 
 dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^5.0.0
+  test: ^1.25.0
+  lints: ^5.0.0
 
 # CLI executable configuration
 executables:
   feature_maker:
-
-flutter:
