@@ -234,17 +234,15 @@ class $serviceClassName {
       }
     }
 
-    // If not found, default to presentation layer (legacy behavior)
-    // but ensure directory exists.
-    // But typically if it's not in resolvedFolders, createFeatureFolders won't have created it.
-    relativeStatePath ??= p.join('presentation', stateFolder);
+    // If the template has no dedicated state-management folder (e.g. MVC/MVVM,
+    // which keep their logic in controllers/ or viewmodels/), don't invent a
+    // stray `presentation/<sm>` folder here — those files are generated in the
+    // template's own logic folder by _createViewModelFiles.
+    if (relativeStatePath == null) {
+      return;
+    }
 
     final targetPath = p.join(featureRoot, relativeStatePath);
-
-    // Ensure target directory exists (in case it wasn't in the template but we defaulted to it)
-    if (!await fileSystem.directoryExists(targetPath)) {
-      await fileSystem.createDirectory(targetPath);
-    }
 
     // Create main state management file
     await _createMainStateFile(

@@ -29,7 +29,7 @@ Ship-blockers for trust.
 - [x] 1.2 Replace silent `catch (_) {}` (create service + `_loadTemplatesFromScope`) with real error surfacing — a corrupt file or failed write must not report success.
 - [x] 1.3 Validate the feature name in `create` (`PathValidator.validateFeatureName`) — reject empty/invalid, re-prompt interactively (abort on EOF to avoid infinite loop).
 - [x] 1.4 Handle "feature already exists": abort with a clear message unless `--force`/`-f` is passed.
-- [~] 1.5 **Partial.** Merged the two byte-identical generators (`_createViewModelFiles` + `_createControllerFiles`) into one and removed the swallowing try/catch. **Still TODO (do with Phase 3 tests):** the `endsWith('bloc')/'blocs'` fallback in `_createStateManagementFiles` still spawns a stray `presentation/<sm>` folder for templates that have no SM folder (e.g. MVVM + bloc creates both `viewmodels/` and `presentation/bloc/`). Needs a test matrix before touching.
+- [x] 1.5 Merged the two byte-identical generators (`_createViewModelFiles` + `_createControllerFiles`) into one, removed the swallowing try/catch, and dropped the `presentation/<sm>` fallback in `_createStateManagementFiles` so MVC/MVVM no longer spawn a stray `presentation/` folder. Locked in by the template × state-management matrix in Phase 3.
 
 ## Phase 2 — Non-interactive mode
 
@@ -44,11 +44,11 @@ Makes it usable in scripts/CI. Depends on Phase 1's validation.
 
 Trivial once pure Dart. Do after Phase 1–2 to lock in fixed behavior.
 
-- [ ] 3.1 Unit tests: `PathValidator`, `StringUtils` (snake/pascal), placeholder replacement.
-- [ ] 3.2 Service tests for `CreateFeatureService` with an in-memory `IFileSystem` mock — assert exact tree per template × state-management combo.
-- [ ] 3.3 Repository tests for `JsonTemplateRepository` (save/load/delete, global vs local override, old-list vs new-map format).
+- [x] 3.1 Unit tests: `PathValidator`, `StringUtils` (snake/pascal), placeholder replacement.
+- [x] 3.2 Service tests for `CreateFeatureService` with an in-memory `IFileSystem` mock (`test/support/in_memory_file_system.dart`) — assert exact tree per template × state-management combo.
+- [ ] 3.3 Repository tests for `JsonTemplateRepository` (save/load/delete, global vs local override, old-list vs new-map format). Needs `StorageService` made injectable/temp-dir-friendly first.
 - [ ] 3.4 A `create` command test driving a mock `IUserInput` (replaces brittle `script_test.sh` stdin-piping).
-- [ ] 3.5 Cover the combos `script_test.sh` exercises (4 templates × 5 state mgmt) as automated cases.
+- [x] 3.5 Cover the combos `script_test.sh` exercises (4 templates × 5 state mgmt) as automated cases.
 
 ## Phase 4 — Publishing polish
 
