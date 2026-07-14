@@ -53,7 +53,7 @@ Add an entry to `StateManagementRegistry` (`lib/src/infrastructure/state_managem
 ## Key domain concepts
 
 - **Storage scopes** (`StorageScope.global` / `local`) — templates and config each exist in two locations, resolved by `StorageService`:
-  - Global: `~/.feature_maker/` (`$HOME`, or `$UserProfile` on Windows). Files: `config.json`, `templates.json`.
+  - Global: each OS's conventional config dir, computed by the pure, unit-tested `StorageService.resolveGlobalPath` — macOS `~/Library/Application Support/feature_maker/`, Linux `$XDG_CONFIG_HOME` or `~/.config/feature_maker/`, Windows `%APPDATA%\feature_maker\` (falls back to `%USERPROFILE%`). Files: `config.json`, `templates.json`.
   - Local: current working directory. Files: `.feature_maker_config.json`, `.feature_maker_templates.json`.
   - **Local always overrides global.** Feature-path resolution order: `--path` flag → local config → global config → default `lib/features/`.
 - **`{STATE_MANAGEMENT}` placeholder** — templates use this token in folder paths; `CreateFeatureService` replaces it at generation time with the chosen state-management folder (e.g. `presentation/bloc`, `presentation/controllers` for getx).

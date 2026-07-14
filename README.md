@@ -249,8 +249,16 @@ The tool supports **Global** (user-wide) and **Local** (project-specific) config
 
 ### Storage Locations
 
-- **Global Config**: `~/.feature_maker/config.json`
-- **Global Templates**: `~/.feature_maker/templates.json`
+Global storage lives in each OS's conventional config directory:
+
+| OS      | Global directory                              |
+| ------- | --------------------------------------------- |
+| macOS   | `~/Library/Application Support/feature_maker/` |
+| Linux   | `$XDG_CONFIG_HOME/feature_maker/` (else `~/.config/feature_maker/`) |
+| Windows | `%APPDATA%\feature_maker\` (else `%USERPROFILE%\feature_maker\`) |
+
+- **Global Config**: `config.json` in the directory above
+- **Global Templates**: `templates.json` in the directory above
 - **Local Config**: `./.feature_maker_config.json`
 - **Local Templates**: `./.feature_maker_templates.json`
 
