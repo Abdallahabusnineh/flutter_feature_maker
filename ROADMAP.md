@@ -25,7 +25,7 @@ Unblocks publishing, fast tests, and installing without Flutter. Do this first.
 
 Ship-blockers for trust.
 
-- [ ] 1.1 Remove the `print('DEBUG: State folder fallback...')` in `create_feature_service.dart:305`.
+- [x] 1.1 Remove the `print('DEBUG: State folder fallback...')` in `create_feature_service.dart:305`.
 - [ ] 1.2 Replace silent `catch (_) {}` (create service + `_loadTemplatesFromScope`) with real error surfacing — a corrupt file or failed write must not report success.
 - [ ] 1.3 Validate the feature name in `create` (`PathValidator` is currently never called on it) — reject empty/invalid, re-prompt interactively.
 - [ ] 1.4 Handle "feature already exists": detect populated target folder, warn, abort or require `--force`.
