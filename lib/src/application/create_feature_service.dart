@@ -300,10 +300,7 @@ class $serviceClassName {
       // If not found, default to presentation layer (legacy behavior)
       // but ensure directory exists.
       // But typically if it's not in resolvedFolders, createFeatureFolders won't have created it.
-      if (relativeStatePath == null) {
-        relativeStatePath = p.join('presentation', stateFolder);
-        print('DEBUG: State folder fallback: $relativeStatePath');
-      }
+      relativeStatePath ??= p.join('presentation', stateFolder);
 
       final targetPath = p.join(
         rootDir,
