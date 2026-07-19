@@ -22,4 +22,3 @@ class ListTemplatesCommand extends BaseCommand {
     }
   }
 }
-

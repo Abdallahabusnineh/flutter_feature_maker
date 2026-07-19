@@ -47,4 +47,3 @@ class TerminalInputImpl implements IUserInput {
     return lines;
   }
 }
-

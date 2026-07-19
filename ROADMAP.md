@@ -54,12 +54,12 @@ Trivial once pure Dart. Do after Phase 1–2 to lock in fixed behavior.
 
 Required for a good pub.dev score.
 
-- [ ] 4.1 Add `LICENSE` (MIT is typical for a CLI).
-- [ ] 4.2 Add `CHANGELOG.md` starting at `## 1.0.0`.
-- [ ] 4.3 Trim docs: keep `README.md`, fold or drop `SAVE_TEMPLATE_ANALYSIS.md`, keep `ARCHITECTURE.md`.
-- [ ] 4.4 GitHub Actions: `dart analyze` + `dart test` + `dart pub publish --dry-run`.
-- [ ] 4.5 Run `dart pub publish --dry-run`; fix every warning.
-- [ ] 4.6 Add an `example/` (pub.dev rewards it).
+- [x] 4.1 Added `LICENSE` (MIT, © 2026 Abdallah Abusnineh).
+- [x] 4.2 Added `CHANGELOG.md` starting at `## 1.0.0`.
+- [x] 4.3 Removed the scratch `SAVE_TEMPLATE_ANALYSIS.md`; kept `README.md` + `ARCHITECTURE.md`. Set `repository`/`homepage` in `pubspec.yaml`.
+- [x] 4.4 GitHub Actions (`.github/workflows/ci.yaml`): format check + `dart analyze --fatal-infos` + `dart test` + `dart pub publish --dry-run`.
+- [ ] 4.5 Run `dart pub publish --dry-run` and fix any warnings. **Left to the maintainer to run manually before publishing.**
+- [x] 4.6 Added `example/README.md`.
 
 ## Phase 5 — Optional enhancements (post-1.0)
 

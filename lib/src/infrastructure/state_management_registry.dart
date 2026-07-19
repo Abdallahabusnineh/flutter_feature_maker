@@ -53,4 +53,3 @@ class StateManagementRegistry {
     return _options[index - 1];
   }
 }
-

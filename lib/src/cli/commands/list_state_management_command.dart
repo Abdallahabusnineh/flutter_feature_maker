@@ -16,4 +16,3 @@ class ListStateManagementCommand extends BaseCommand {
     printer.printStateManagementOptions(options);
   }
 }
-

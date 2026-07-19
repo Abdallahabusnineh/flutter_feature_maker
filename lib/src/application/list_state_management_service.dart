@@ -20,4 +20,3 @@ class ListStateManagementService {
     return StateManagementRegistry.findByName(input);
   }
 }
-

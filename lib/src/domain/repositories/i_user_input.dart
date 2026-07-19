@@ -12,4 +12,3 @@ abstract class IUserInput {
   /// Read multiple lines until empty line
   List<String> readMultipleLines(String prompt);
 }
-

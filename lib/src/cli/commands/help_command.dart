@@ -9,4 +9,3 @@ class HelpCommand extends BaseCommand {
     printer.printHelp();
   }
 }
-

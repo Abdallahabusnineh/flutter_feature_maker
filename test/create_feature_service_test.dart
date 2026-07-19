@@ -50,8 +50,7 @@ Future<List<String>> _generate(String templateName, String smName) async {
     isBuiltIn: true,
   );
 
-  final resolvedFolders =
-      service.replacePlaceholder(template.folders, sm);
+  final resolvedFolders = service.replacePlaceholder(template.folders, sm);
   final feature = Feature(
     name: _featureName,
     snakeCaseName: _featureName,
@@ -162,15 +161,18 @@ void main() {
 
     test('no screen file is generated inside viewmodels', () async {
       final files = await _generate('MVVM', 'cubit');
-      expect(files.where((f) => f.contains('viewmodels/') &&
-          f.endsWith('_screen.dart')), isEmpty);
+      expect(
+          files.where(
+              (f) => f.contains('viewmodels/') && f.endsWith('_screen.dart')),
+          isEmpty);
     });
   });
 
   group('all built-in template x state-management combos', () {
     for (final template in _templates.keys) {
       for (final sm in ['bloc', 'cubit', 'provider', 'riverpod', 'getx']) {
-        test('$template + $sm generates a screen and no stray presentation '
+        test(
+            '$template + $sm generates a screen and no stray presentation '
             'folder for non-clean templates', () async {
           final files = await _generate(template, sm);
           expect(files.any((f) => f.endsWith('_screen.dart')), isTrue);

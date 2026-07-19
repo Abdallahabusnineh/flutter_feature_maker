@@ -75,8 +75,7 @@ class StorageService {
       case 'macos':
         final home = nonEmpty(environment['HOME']);
         if (home != null) {
-          return p.join(
-              home, 'Library', 'Application Support', _appFolderName);
+          return p.join(home, 'Library', 'Application Support', _appFolderName);
         }
         break;
       default:

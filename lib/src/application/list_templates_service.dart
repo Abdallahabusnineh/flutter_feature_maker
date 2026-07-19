@@ -42,4 +42,3 @@ class ListTemplatesService {
     return allTemplates[index - 1];
   }
 }
-

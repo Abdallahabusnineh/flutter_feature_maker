@@ -30,7 +30,8 @@ class CreateFeatureService {
       {String? outputDirectory}) async {
     final createdPaths = <String>[];
 
-    final featureRoot = featureRootPath(feature, outputDirectory: outputDirectory);
+    final featureRoot =
+        featureRootPath(feature, outputDirectory: outputDirectory);
 
     for (final folder in feature.resolvedFolders) {
       final fullPath = p.join(featureRoot, folder);

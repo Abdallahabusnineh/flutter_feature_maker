@@ -20,4 +20,3 @@ class Feature {
   @override
   String toString() => 'Feature(name: $name, template: ${template.name})';
 }
-

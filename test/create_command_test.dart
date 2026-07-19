@@ -65,15 +65,18 @@ void main() {
     test('creates a feature with no prompts', () async {
       final command = buildCommand(FakeUserInput([]));
       await run(command, [
-        '--name', 'auth',
-        '--template', 'Clean',
-        '--state', 'bloc',
-        '--path', 'out',
+        '--name',
+        'auth',
+        '--template',
+        'Clean',
+        '--state',
+        'bloc',
+        '--path',
+        'out',
       ]);
 
       expect(printer.hadError, isFalse);
-      expect(filesUnder('auth'),
-          contains('presentation/bloc/auth_bloc.dart'));
+      expect(filesUnder('auth'), contains('presentation/bloc/auth_bloc.dart'));
       expect(filesUnder('auth'),
           contains('presentation/screens/auth_screen.dart'));
     });
@@ -81,10 +84,14 @@ void main() {
     test('unknown template flag reports an error and writes nothing', () async {
       final command = buildCommand(FakeUserInput([]));
       await run(command, [
-        '--name', 'auth',
-        '--template', 'DoesNotExist',
-        '--state', 'bloc',
-        '--path', 'out',
+        '--name',
+        'auth',
+        '--template',
+        'DoesNotExist',
+        '--state',
+        'bloc',
+        '--path',
+        'out',
       ]);
 
       expect(printer.hadError, isTrue);
@@ -94,10 +101,14 @@ void main() {
     test('invalid feature name flag reports an error', () async {
       final command = buildCommand(FakeUserInput([]));
       await run(command, [
-        '--name', 'bad/name',
-        '--template', 'Clean',
-        '--state', 'bloc',
-        '--path', 'out',
+        '--name',
+        'bad/name',
+        '--template',
+        'Clean',
+        '--state',
+        'bloc',
+        '--path',
+        'out',
       ]);
 
       expect(printer.hadError, isTrue);
@@ -105,23 +116,46 @@ void main() {
     });
 
     test('existing feature aborts without --force, succeeds with it', () async {
-      await run(buildCommand(FakeUserInput([])),
-          ['--name', 'dup', '--template', 'MVC', '--state', 'bloc', '--path', 'out']);
+      await run(buildCommand(FakeUserInput([])), [
+        '--name',
+        'dup',
+        '--template',
+        'MVC',
+        '--state',
+        'bloc',
+        '--path',
+        'out'
+      ]);
       expect(printer.hadError, isFalse);
 
       // Second run without --force: error.
       final printer2 = CliPrinter();
       printer = printer2;
-      await run(buildCommand(FakeUserInput([])),
-          ['--name', 'dup', '--template', 'MVC', '--state', 'bloc', '--path', 'out']);
+      await run(buildCommand(FakeUserInput([])), [
+        '--name',
+        'dup',
+        '--template',
+        'MVC',
+        '--state',
+        'bloc',
+        '--path',
+        'out'
+      ]);
       expect(printer2.hadError, isTrue);
 
       // Third run with --force: no error.
       final printer3 = CliPrinter();
       printer = printer3;
       await run(buildCommand(FakeUserInput([])), [
-        '--name', 'dup', '--template', 'MVC', '--state', 'bloc',
-        '--path', 'out', '--force',
+        '--name',
+        'dup',
+        '--template',
+        'MVC',
+        '--state',
+        'bloc',
+        '--path',
+        'out',
+        '--force',
       ]);
       expect(printer3.hadError, isFalse);
     });
@@ -129,7 +163,8 @@ void main() {
 
   group('interactive prompts', () {
     test('reads template, state and name from input', () async {
-      final command = buildCommand(FakeUserInput(['Clean', 'cubit', 'profile']));
+      final command =
+          buildCommand(FakeUserInput(['Clean', 'cubit', 'profile']));
       await run(command, ['--path', 'out']);
 
       expect(printer.hadError, isFalse);

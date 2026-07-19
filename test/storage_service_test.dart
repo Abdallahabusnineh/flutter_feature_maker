@@ -35,8 +35,10 @@ void main() {
         environment: {'HOME': '/Users/me'},
         fallbackDirectory: '/tmp',
       );
-      expect(path,
-          p.join('/Users/me', 'Library', 'Application Support', 'feature_maker'));
+      expect(
+          path,
+          p.join(
+              '/Users/me', 'Library', 'Application Support', 'feature_maker'));
     });
 
     test('Linux honours XDG_CONFIG_HOME', () {

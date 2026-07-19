@@ -117,7 +117,7 @@ ${CliColors.yellow('Tips:')}
   • Feature files are created in: lib/features/<feature_name>/ (by default)
   • Override path with --path argument or config command
 
-${CliColors.dim('Templates are saved in: .feature_maker_templates.json (Local) or ~/.feature_maker/templates.json (Global)')}
+${CliColors.dim('Templates are saved in: .feature_maker_templates.json (Local) or your OS config dir under feature_maker/templates.json (Global)')}
   ''');
   }
 
@@ -148,7 +148,8 @@ ${CliColors.dim('Templates are saved in: .feature_maker_templates.json (Local) o
   void _printTemplate(Template template) {
     final hasPlaceholder =
         template.folders.any((f) => f.contains('{STATE_MANAGEMENT}'));
-    final hasStateManagement = template.stateManagement != null || hasPlaceholder;
+    final hasStateManagement =
+        template.stateManagement != null || hasPlaceholder;
     final smIcon = hasStateManagement ? '✓' : '✗';
     final sourceTag = template.source == StorageScope.global
         ? ' (Global)'

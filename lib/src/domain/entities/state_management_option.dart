@@ -22,4 +22,3 @@ class StateManagementOption {
   @override
   int get hashCode => name.hashCode;
 }
-

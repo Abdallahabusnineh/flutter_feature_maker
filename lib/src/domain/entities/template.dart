@@ -7,7 +7,8 @@ class Template {
   final bool isBuiltIn;
   final String? description;
   final StorageScope? source; // null for built-in
-  final String? stateManagement; // Detected state management type (e.g., 'bloc', 'provider')
+  final String?
+      stateManagement; // Detected state management type (e.g., 'bloc', 'provider')
 
   const Template({
     required this.name,
