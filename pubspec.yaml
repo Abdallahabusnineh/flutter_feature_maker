@@ -18,4 +18,6 @@ dev_dependencies:
 
 # CLI executable configuration
 executables:
-  feature_maker:
+  ffm: feature_maker
+  flutter_feature_maker: feature_maker
+  feature_maker: feature_maker
