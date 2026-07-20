@@ -1,3 +1,4 @@
+import '../../application/architecture_advisor.dart';
 import '../../application/config_service.dart';
 import '../../application/create_feature_service.dart';
 import '../../application/list_state_management_service.dart';
@@ -285,6 +286,14 @@ class CreateCommand extends BaseCommand {
         '   Re-run with --force to add missing folders/files.',
       );
       return;
+    }
+
+    // Surface a non-blocking advisory when the template + state-management
+    // pairing is a known conceptual mismatch (e.g. BLoC inside MVC controllers).
+    final advisory =
+        ArchitectureAdvisor.advise(template.name, stateManagement.name);
+    if (advisory != null) {
+      printer.warning(advisory);
     }
 
     // Create folders

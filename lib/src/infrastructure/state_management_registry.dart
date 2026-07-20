@@ -20,7 +20,9 @@ class StateManagementRegistry {
     ),
     StateManagementOption(
       name: 'riverpod',
-      folderName: 'riverpods',
+      // Riverpod notifiers/providers conventionally live in a `providers/`
+      // folder (mutually exclusive with `provider` per feature).
+      folderName: 'providers',
       description: 'Riverpod package',
     ),
     StateManagementOption(

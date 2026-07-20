@@ -4,6 +4,7 @@ import '../domain/entities/feature.dart';
 import '../domain/entities/state_management_option.dart';
 import '../domain/repositories/i_file_system.dart';
 import '../utils/string_utils.dart';
+import 'state_management_boilerplate.dart';
 
 /// Service for creating feature folders and files
 class CreateFeatureService {
@@ -49,10 +50,8 @@ class CreateFeatureService {
   Future<void> createExampleFiles(Feature feature,
       {String? outputDirectory}) async {
     await _createScreenFiles(feature, outputDirectory: outputDirectory);
-    await _createViewModelFiles(feature, outputDirectory: outputDirectory);
     await _createServiceFiles(feature, outputDirectory: outputDirectory);
-    await _createStateManagementFiles(feature,
-        outputDirectory: outputDirectory);
+    await _createStateFiles(feature, outputDirectory: outputDirectory);
   }
 
   /// Create screen files in folders containing 'view' or 'screens' (but NOT 'viewmodels')
@@ -103,62 +102,6 @@ class $screenClassName extends StatelessWidget {
       if (!await fileSystem.fileExists(screenPath)) {
         await fileSystem.writeFile(screenPath, content);
       }
-    }
-  }
-
-  /// Create state management files in the feature's logic folders — the
-  /// 'viewmodels' folder for MVVM and the 'controllers' folder for MVC.
-  Future<void> _createViewModelFiles(Feature feature,
-      {String? outputDirectory}) async {
-    final featureRoot =
-        featureRootPath(feature, outputDirectory: outputDirectory);
-
-    final logicFolders = feature.resolvedFolders.where((folder) {
-      final lowerFolder = folder.toLowerCase();
-      return lowerFolder.contains('viewmodel') ||
-          lowerFolder.contains('controller');
-    }).toList();
-
-    for (final folder in logicFolders) {
-      await _createStateManagementFilesInFolder(
-        p.join(featureRoot, folder),
-        feature,
-      );
-    }
-  }
-
-  /// Create the set of state management files matching the feature's state
-  /// management choice inside the given folder.
-  Future<void> _createStateManagementFilesInFolder(
-      String folderPath, Feature feature) async {
-    final name = feature.snakeCaseName;
-    switch (feature.stateManagement.name) {
-      case 'bloc':
-        await _createEmptyFile(folderPath, '${name}_bloc.dart');
-        await _createEmptyFile(folderPath, '${name}_event.dart');
-        await _createEmptyFile(folderPath, '${name}_state.dart');
-        break;
-      case 'cubit':
-        await _createEmptyFile(folderPath, '${name}_cubit.dart');
-        await _createEmptyFile(folderPath, '${name}_state.dart');
-        break;
-      case 'provider':
-        await _createEmptyFile(folderPath, '${name}_provider.dart');
-        break;
-      case 'riverpod':
-        await _createEmptyFile(folderPath, '${name}_provider.dart');
-        break;
-      case 'getx':
-        await _createEmptyFile(folderPath, '${name}_controller.dart');
-        break;
-    }
-  }
-
-  /// Helper method to create an empty file
-  Future<void> _createEmptyFile(String folderPath, String fileName) async {
-    final filePath = p.join(folderPath, fileName);
-    if (!await fileSystem.fileExists(filePath)) {
-      await fileSystem.writeFile(filePath, '');
     }
   }
 
@@ -216,108 +159,61 @@ class $serviceClassName {
     }
   }
 
-  /// Create state management files
-  Future<void> _createStateManagementFiles(Feature feature,
+  /// Generate the state-management source files into the feature's single
+  /// state folder, using [StateManagementBoilerplate] for the file contents.
+  ///
+  /// Both layouts funnel through here: Clean-style templates expose the folder
+  /// via the `{STATE_MANAGEMENT}` placeholder (e.g. `presentation/bloc`), while
+  /// MVC/MVVM keep their logic in `controllers/`/`viewmodels/`. If a template
+  /// has neither, no state files are generated (nothing is invented).
+  Future<void> _createStateFiles(Feature feature,
       {String? outputDirectory}) async {
-    final featureRoot =
-        featureRootPath(feature, outputDirectory: outputDirectory);
-    final stateFolder = feature.stateManagement.folderName;
-
-    // Find the actual path for state management in the resolved folders
-    // It might be 'bloc', 'presentation/bloc', 'core/state/bloc', etc.
-    String? relativeStatePath;
-
-    for (final folder in feature.resolvedFolders) {
-      if (folder.endsWith(stateFolder) || folder.endsWith('${stateFolder}s')) {
-        // Basic matching: if folder ends with 'bloc' or 'blocs'
-        relativeStatePath = folder;
-        break;
-      }
-    }
-
-    // If the template has no dedicated state-management folder (e.g. MVC/MVVM,
-    // which keep their logic in controllers/ or viewmodels/), don't invent a
-    // stray `presentation/<sm>` folder here — those files are generated in the
-    // template's own logic folder by _createViewModelFiles.
-    if (relativeStatePath == null) {
+    final relativeStateFolder = _resolveStateFolder(feature);
+    if (relativeStateFolder == null) {
       return;
     }
 
-    final targetPath = p.join(featureRoot, relativeStatePath);
+    final featureRoot =
+        featureRootPath(feature, outputDirectory: outputDirectory);
+    final targetPath = p.join(featureRoot, relativeStateFolder);
 
-    // Create main state management file
-    await _createMainStateFile(
-      targetPath,
-      feature.snakeCaseName,
+    final files = StateManagementBoilerplate.filesFor(
       feature.stateManagement,
+      feature.snakeCaseName,
     );
 
-    final smName = feature.stateManagement.name.toLowerCase();
-
-    // Create additional files for BLoC/Cubit
-    if (smName == 'bloc') {
-      await _createBlocEventFile(targetPath, feature.snakeCaseName);
-      await _createBlocStateFile(targetPath, feature.snakeCaseName);
-    }
-    if (smName == 'cubit') {
-      await _createCubitStateFile(targetPath, feature.snakeCaseName);
+    for (final entry in files.entries) {
+      final filePath = p.join(targetPath, entry.key);
+      if (!await fileSystem.fileExists(filePath)) {
+        await fileSystem.writeFile(filePath, entry.value);
+      }
     }
   }
 
-  Future<void> _createMainStateFile(
-    String basePath,
-    String featureName,
-    StateManagementOption stateManagement,
-  ) async {
-    final fileName = _getStateFileName(featureName, stateManagement);
-    final filePath = p.join(basePath, fileName);
-
-    if (!await fileSystem.fileExists(filePath)) {
-      await fileSystem.writeFile(filePath, '');
+  /// Resolve the single folder that should hold the state-management files.
+  ///
+  /// Preference order:
+  /// 1. A folder produced from the `{STATE_MANAGEMENT}` placeholder — i.e. one
+  ///    whose last segment is the option's folder name (Clean / CLEAN_SIMPLE).
+  /// 2. The pattern's logic folder — `controllers/` (MVC) or `viewmodels/`
+  ///    (MVVM). Returns null when neither exists.
+  String? _resolveStateFolder(Feature feature) {
+    final smFolder = feature.stateManagement.folderName;
+    for (final folder in feature.resolvedFolders) {
+      if (folder == smFolder || folder.endsWith('/$smFolder')) {
+        return folder;
+      }
     }
-  }
-
-  Future<void> _createBlocEventFile(String basePath, String featureName) async {
-    final filePath = p.join(basePath, '${featureName}_event.dart');
-    if (!await fileSystem.fileExists(filePath)) {
-      await fileSystem.writeFile(filePath, '');
+    for (final folder in feature.resolvedFolders) {
+      final lower = folder.toLowerCase();
+      if (lower == 'controllers' ||
+          lower.endsWith('/controllers') ||
+          lower == 'viewmodels' ||
+          lower.endsWith('/viewmodels')) {
+        return folder;
+      }
     }
-  }
-
-  Future<void> _createBlocStateFile(String basePath, String featureName) async {
-    final filePath = p.join(basePath, '${featureName}_state.dart');
-    if (!await fileSystem.fileExists(filePath)) {
-      await fileSystem.writeFile(filePath, '');
-    }
-  }
-
-  Future<void> _createCubitStateFile(
-      String basePath, String featureName) async {
-    final filePath = p.join(basePath, '${featureName}_state.dart');
-    if (!await fileSystem.fileExists(filePath)) {
-      await fileSystem.writeFile(filePath, '');
-    }
-  }
-
-  String _getStateFileName(
-    String featureName,
-    StateManagementOption stateManagement,
-  ) {
-    switch (stateManagement.name) {
-      case 'bloc':
-        return '${featureName}_bloc.dart';
-      case 'cubit':
-        return '${featureName}_cubit.dart';
-      default:
-        // Remove plural 's' if exists
-        final singular = stateManagement.folderName.endsWith('s')
-            ? stateManagement.folderName.substring(
-                0,
-                stateManagement.folderName.length - 1,
-              )
-            : stateManagement.folderName;
-        return '${featureName}_$singular.dart';
-    }
+    return null;
   }
 
   /// Replace {STATE_MANAGEMENT} placeholder with actual folder
