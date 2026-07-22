@@ -1,0 +1,6 @@
+# Dev-only files — kept in the git repo but excluded from the published archive.
+script_test.sh
+ROADMAP.md
+ARCHITECTURE.md
+SAVE_TEMPLATE_ANALYSIS.md
+.github/

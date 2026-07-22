@@ -10,7 +10,8 @@ A powerful, production-ready CLI tool for generating Flutter feature structures 
 - 🎯 **State Management Support**: Built-in support for BLoC, Cubit, Provider, Riverpod, and GetX
 - 🎨 **Beautiful CLI**: Colored output with clear progress indicators
 - 🔄 **Smart Placeholders**: Use `{STATE_MANAGEMENT}` to dynamically inject state management folders
-- 📝 **Auto-generated Files**: Automatically creates screen files with boilerplate code
+- 📝 **Auto-generated Boilerplate**: Generates compiling starter code — a screen widget plus idiomatic state-management skeletons (BLoC/Cubit classes with `part` files, `ChangeNotifier`, Riverpod `Notifier`, or `GetxController`)
+- 🧭 **Architecture Advisor**: Warns (without blocking) when a template + state-management pairing is a conceptual mismatch, e.g. BLoC inside an MVC controller
 
 ## 🏛️ Architecture
 
@@ -25,46 +26,53 @@ lib/
 │   ├── infrastructure/      # External implementations
 │   │   ├── file_system_impl.dart
 │   │   ├── json_template_repository.dart
+│   │   ├── json_config_repository.dart
 │   │   ├── terminal_input_impl.dart
-│   │   └── state_management_registry.dart
+│   │   ├── state_management_registry.dart
+│   │   └── storage_service.dart
 │   ├── application/         # Use cases & services
 │   │   ├── create_feature_service.dart
 │   │   ├── save_template_service.dart
+│   │   ├── delete_template_service.dart
 │   │   ├── list_templates_service.dart
-│   │   └── list_state_management_service.dart
+│   │   ├── list_state_management_service.dart
+│   │   ├── config_service.dart
+│   │   ├── state_management_boilerplate.dart  # Starter-code generator
+│   │   └── architecture_advisor.dart          # Pairing advisories
 │   ├── cli/                 # Presentation layer
-│   │   ├── commands/        # Command implementations
+│   │   ├── commands/        # Command implementations (one per command)
 │   │   ├── colors.dart      # Terminal color utilities
 │   │   ├── printer.dart     # Output formatting
 │   │   └── command_runner.dart
-│   └── utils/               # Shared utilities
+│   └── utils/               # Shared utilities (string_utils, path_validator)
 bin/
 └── feature_maker.dart       # Entry point
 ```
 
 ## 📦 Installation
 
-### Global Installation
+### Global Installation (recommended)
+
+Install the CLI from [pub.dev](https://pub.dev/packages/flutter_feature_maker):
 
 ```bash
-# Clone the repository
-git clone <repository-url>
-cd flutter_feature_maker
-
-# Activate the package globally
-dart pub global activate --source path .
+dart pub global activate flutter_feature_maker
 ```
 
-### Local Installation
+This gives you three interchangeable commands: `ffm`, `feature_maker`, and
+`flutter_feature_maker`. If `ffm` isn't found afterwards, add pub's bin
+directory to your `PATH`:
 
 ```bash
-# Add to pubspec.yaml
-dependencies:
-  flutter_feature_maker:
-    path: /path/to/flutter_feature_maker
+export PATH="$PATH:$HOME/.pub-cache/bin"   # add to ~/.zshrc or ~/.bashrc
+```
 
-# Run pub get
-flutter pub get
+### From source (for development)
+
+```bash
+git clone https://github.com/Abdallahabusnineh/flutter_feature_maker
+cd flutter_feature_maker
+dart pub global activate --source path .
 ```
 
 ## 🚀 Usage
@@ -235,13 +243,18 @@ Simplified clean architecture:
 
 ## 🎨 State Management Options
 
-| Name         | Folder        | Description                              |
-| ------------ | ------------- | ---------------------------------------- |
-| **bloc**     | `bloc`        | BLoC pattern with event/state/bloc files |
-| **cubit**    | `cubit`       | Cubit (simplified BLoC)                  |
-| **provider** | `providers`   | Provider package                         |
-| **riverpod** | `riverpods`   | Riverpod package                         |
-| **getx**     | `controllers` | GetX framework                           |
+| Name         | Folder        | Generated files                          | Add this package to your app |
+| ------------ | ------------- | ---------------------------------------- | ---------------------------- |
+| **bloc**     | `bloc`        | `*_bloc.dart`, `*_event.dart`, `*_state.dart` | `flutter_bloc`          |
+| **cubit**    | `cubit`       | `*_cubit.dart`, `*_state.dart`           | `flutter_bloc`               |
+| **provider** | `providers`   | `*_provider.dart` (`ChangeNotifier`)     | `provider`                   |
+| **riverpod** | `providers`   | `*_provider.dart` (`Notifier` + provider) | `flutter_riverpod`          |
+| **getx**     | `controllers` | `*_controller.dart` (`GetxController`)   | `get`                        |
+
+> **Note:** The generated files `import` the package for your chosen option, so
+> the scaffolded code compiles once you add that dependency to your Flutter
+> app (e.g. `flutter pub add flutter_bloc`). Feature Maker itself has no Flutter
+> dependency — it only writes text files.
 
 ## 🔧 Configuration
 
@@ -319,13 +332,31 @@ class AuthenticationScreen extends StatelessWidget {
 }
 ```
 
-### BLoC Files
+### State-management Files
 
-When using BLoC, three files are created:
+Each option generates compiling starter code (not empty files). For BLoC, three
+`part`-linked files are created:
 
-- `feature_name_bloc.dart`
-- `feature_name_event.dart`
-- `feature_name_state.dart`
+```dart
+// authentication_bloc.dart
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+part 'authentication_event.dart';
+part 'authentication_state.dart';
+
+class AuthenticationBloc extends Bloc<AuthenticationEvent, AuthenticationState> {
+  AuthenticationBloc() : super(AuthenticationInitial()) {
+    on<AuthenticationEvent>((event, emit) {
+      // TODO: handle events and emit new states.
+    });
+  }
+}
+```
+
+Cubit generates a `Cubit` + state, Provider a `ChangeNotifier`, Riverpod a
+`Notifier` + `NotifierProvider`, and GetX a `GetxController`. See the
+[State Management Options](#-state-management-options) table for the exact files
+and the package each expects.
 
 ## 🎨 Naming Conventions
 
@@ -338,11 +369,10 @@ When using BLoC, three files are created:
 Use `{STATE_MANAGEMENT}` as a placeholder in your templates. It will be automatically replaced with the correct state management folder based on your selection:
 
 ```
-{STATE_MANAGEMENT} → presentation/bloc
-{STATE_MANAGEMENT} → presentation/cubit
-{STATE_MANAGEMENT} → presentation/providers
-{STATE_MANAGEMENT} → presentation/riverpods
-{STATE_MANAGEMENT} → presentation/controllers
+{STATE_MANAGEMENT} → presentation/bloc        (bloc)
+{STATE_MANAGEMENT} → presentation/cubit       (cubit)
+{STATE_MANAGEMENT} → presentation/providers   (provider and riverpod)
+{STATE_MANAGEMENT} → presentation/controllers (getx)
 ```
 
 ## 🛠️ Development

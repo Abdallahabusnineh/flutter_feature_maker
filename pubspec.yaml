@@ -4,6 +4,13 @@ version: 1.0.0
 
 repository: https://github.com/Abdallahabusnineh/flutter_feature_maker
 homepage: https://github.com/Abdallahabusnineh/flutter_feature_maker
+issue_tracker: https://github.com/Abdallahabusnineh/flutter_feature_maker/issues
+
+topics:
+  - cli
+  - scaffolding
+  - clean-architecture
+  - code-generation
 
 environment:
   sdk: ">=3.0.0 <4.0.0"

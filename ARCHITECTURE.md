@@ -17,9 +17,11 @@ This document describes the clean architecture implementation of the Flutter Fea
   - `Template`: Represents a feature template
   - `Feature`: Represents a feature to be created
   - `StateManagementOption`: Represents a state management choice
+  - `StorageScope`: Global vs. local storage location
 
 - **Repository Interfaces**: Define contracts for data operations
   - `ITemplateRepository`: Template storage operations
+  - `IConfigRepository`: Configuration storage operations
   - `IFileSystem`: File system operations
   - `IUserInput`: User input operations
 
@@ -37,8 +39,11 @@ This document describes the clean architecture implementation of the Flutter Fea
 
 - `FileSystemImpl`: Implements `IFileSystem` using `dart:io`
 - `JsonTemplateRepository`: Implements `ITemplateRepository` using JSON storage
+- `JsonConfigRepository`: Implements `IConfigRepository` using JSON storage
 - `TerminalInputImpl`: Implements `IUserInput` using `stdin/stdout`
 - `StateManagementRegistry`: Registry of state management options
+- `StorageService`: Resolves global/local storage paths per OS (global config
+  dir vs. current working directory)
 
 **Rules**:
 
@@ -54,8 +59,14 @@ This document describes the clean architecture implementation of the Flutter Fea
 
 - `CreateFeatureService`: Handles feature creation logic
 - `SaveTemplateService`: Handles template saving logic
+- `DeleteTemplateService`: Handles template deletion logic
 - `ListTemplatesService`: Handles template listing logic
 - `ListStateManagementService`: Handles state management listing logic
+- `ConfigService`: Resolves and persists the feature output path
+- `StateManagementBoilerplate`: Pure generator of the starter source files for
+  each state-management option (BLoC/Cubit/Provider/Riverpod/GetX)
+- `ArchitectureAdvisor`: Pure rules that flag conceptually mismatched
+  template + state-management pairings (non-blocking)
 
 **Rules**:
 
@@ -72,8 +83,11 @@ This document describes the clean architecture implementation of the Flutter Fea
 - **Commands**: Command pattern implementations
 
   - `CreateCommand`: Create feature command
+  - `ConfigCommand`: Manage tool configuration (feature path)
   - `SaveTemplateCommand`: Save template command
   - `ListTemplatesCommand`: List templates command
+  - `ShowTemplateCommand`: Show template details command
+  - `DeleteTemplateCommand`: Delete a custom template command
   - `ListStateManagementCommand`: List state management command
   - `HelpCommand`: Display help command
 
@@ -196,8 +210,11 @@ Easy to create mocks for:
 
 ### Adding a New State Management Option
 
-1. Add entry to `StateManagementRegistry._options`
-2. No other changes needed
+1. Add entry to `StateManagementRegistry._options` (name + folder).
+2. Add a matching `case` to `StateManagementBoilerplate.filesFor()` so the
+   option scaffolds starter files instead of an empty folder.
+3. Optionally add a pairing rule to `ArchitectureAdvisor` if the option is only
+   idiomatic for certain templates.
 
 ### Adding a New Service
 
@@ -229,38 +246,52 @@ lib/
 │   │   ├── entities/
 │   │   │   ├── template.dart
 │   │   │   ├── feature.dart
-│   │   │   └── state_management_option.dart
+│   │   │   ├── state_management_option.dart
+│   │   │   └── storage_scope.dart
 │   │   └── repositories/
 │   │       ├── i_template_repository.dart
+│   │       ├── i_config_repository.dart
 │   │       ├── i_file_system.dart
 │   │       └── i_user_input.dart
 │   │
 │   ├── infrastructure/                # Infrastructure Layer
 │   │   ├── file_system_impl.dart
 │   │   ├── json_template_repository.dart
+│   │   ├── json_config_repository.dart
 │   │   ├── terminal_input_impl.dart
-│   │   └── state_management_registry.dart
+│   │   ├── state_management_registry.dart
+│   │   └── storage_service.dart
 │   │
 │   ├── application/                   # Application Layer
 │   │   ├── create_feature_service.dart
 │   │   ├── save_template_service.dart
+│   │   ├── delete_template_service.dart
 │   │   ├── list_templates_service.dart
-│   │   └── list_state_management_service.dart
+│   │   ├── list_state_management_service.dart
+│   │   ├── config_service.dart
+│   │   ├── state_management_boilerplate.dart
+│   │   └── architecture_advisor.dart
 │   │
 │   ├── cli/                           # CLI Layer
 │   │   ├── commands/
 │   │   │   ├── base_command.dart
 │   │   │   ├── create_command.dart
+│   │   │   ├── config_command.dart
 │   │   │   ├── save_template_command.dart
 │   │   │   ├── list_templates_command.dart
+│   │   │   ├── show_template_command.dart
+│   │   │   ├── delete_template_command.dart
 │   │   │   ├── list_state_management_command.dart
 │   │   │   └── help_command.dart
 │   │   ├── colors.dart
 │   │   ├── printer.dart
 │   │   └── command_runner.dart
 │   │
-│   └── utils/                         # Utilities
-│       └── string_utils.dart
+│   ├── utils/                         # Utilities
+│   │   ├── string_utils.dart
+│   │   └── path_validator.dart
+│   │
+│   └── version.dart                   # Package version constant
 │
 bin/
 └── feature_maker.dart                 # Entry Point

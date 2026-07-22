@@ -33,7 +33,7 @@ Strict 4-layer clean architecture under `lib/src/`. Dependencies point inward to
 
 - `domain/` — pure entities (`Template`, `Feature`, `StateManagementOption`, `StorageScope`) and repository interfaces (`i_file_system.dart`, `i_template_repository.dart`, `i_user_input.dart`, `i_config_repository.dart`). No `dart:io`, no framework code.
 - `infrastructure/` — concrete implementations of the domain interfaces using `dart:io`/JSON: `FileSystemImpl`, `JsonTemplateRepository`, `JsonConfigRepository`, `TerminalInputImpl`, `StateManagementRegistry`, `StorageService`.
-- `application/` — stateless services orchestrating domain logic, one per use case (`CreateFeatureService`, `SaveTemplateService`, `ListTemplatesService`, `DeleteTemplateService`, `ListStateManagementService`, `ConfigService`). No I/O formatting.
+- `application/` — stateless services orchestrating domain logic, one per use case (`CreateFeatureService`, `SaveTemplateService`, `ListTemplatesService`, `DeleteTemplateService`, `ListStateManagementService`, `ConfigService`), plus two pure helpers: `StateManagementBoilerplate` (generates the starter source for each state-management option) and `ArchitectureAdvisor` (flags mismatched template + state-management pairings). No I/O formatting.
 - `cli/` — presentation. `commands/` holds one class per command (all extend `BaseCommand`, use the `args` package for flag parsing); `CommandRunner` dispatches; `CliPrinter`/`CliColors` handle formatted, colored terminal output.
 
 ### Dependency wiring
@@ -48,7 +48,9 @@ All dependencies are constructor-injected. There is no DI container — `bin/fea
 
 ### Adding a state management option
 
-Add an entry to `StateManagementRegistry` (`lib/src/infrastructure/state_management_registry.dart`) — no other changes needed.
+1. Add an entry to `StateManagementRegistry` (`lib/src/infrastructure/state_management_registry.dart`) — the name and target folder.
+2. Add a matching `case` to `StateManagementBoilerplate.filesFor()` (`lib/src/application/state_management_boilerplate.dart`) so the option scaffolds real starter files; the `default` branch generates nothing.
+3. Optionally add a pairing rule to `ArchitectureAdvisor` if the option is only idiomatic for some templates.
 
 ## Key domain concepts
 
