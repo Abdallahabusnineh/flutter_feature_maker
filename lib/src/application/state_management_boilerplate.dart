@@ -139,11 +139,12 @@ final $varName =
 class ${pascal}Controller extends GetxController {
   // TODO: declare reactive state, e.g. `final count = 0.obs;`
 
-  @override
-  void onInit() {
-    super.onInit();
-    // TODO: initialize controller (fetch data, set up listeners, ...).
-  }
+  // Override GetX lifecycle hooks as needed, e.g.:
+  // @override
+  // void onInit() {
+  //   super.onInit();
+  //   // initialize controller (fetch data, set up listeners, ...).
+  // }
 }
 ''',
       };
