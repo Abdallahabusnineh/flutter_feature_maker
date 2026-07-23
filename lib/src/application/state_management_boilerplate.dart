@@ -40,7 +40,8 @@ class StateManagementBoilerplate {
       pascal.isEmpty ? pascal : pascal[0].toLowerCase() + pascal.substring(1);
 
   static Map<String, String> _bloc(String snake, String pascal) => {
-        '${snake}_bloc.dart': '''import 'package:flutter_bloc/flutter_bloc.dart';
+        '${snake}_bloc.dart':
+            '''import 'package:flutter_bloc/flutter_bloc.dart';
 
 part '${snake}_event.dart';
 part '${snake}_state.dart';
@@ -96,8 +97,7 @@ final class ${pascal}Initial extends ${pascal}State {
       };
 
   static Map<String, String> _provider(String snake, String pascal) => {
-        '${snake}_provider.dart':
-            '''import 'package:flutter/foundation.dart';
+        '${snake}_provider.dart': '''import 'package:flutter/foundation.dart';
 
 /// ChangeNotifier for the $snake feature.
 class ${pascal}Provider extends ChangeNotifier {
