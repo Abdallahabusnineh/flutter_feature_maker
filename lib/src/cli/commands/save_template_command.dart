@@ -1,6 +1,7 @@
 import '../../application/save_template_service.dart';
 import '../../domain/entities/storage_scope.dart';
 import '../../domain/repositories/i_user_input.dart';
+import '../../utils/path_validator.dart';
 import '../colors.dart';
 import 'base_command.dart';
 
@@ -249,11 +250,39 @@ class SaveTemplateCommand extends BaseCommand {
     print('');
     print(CliColors.yellow('📝 Your folders:'));
 
-    final folders = userInput.readMultipleLines('');
+    final rawFolders = userInput.readMultipleLines('');
+
+    if (rawFolders.isEmpty) {
+      printer.error('At least one folder path is required');
+      return null;
+    }
+
+    // Normalize each entry to be relative to lib/features/{feature_name}/ so
+    // pasted full paths like "lib/features/user/data/models" become
+    // "data/models". Surface any rewrites so the change isn't silent.
+    final folders = <String>[];
+    final rewrites = <String, String>{};
+    for (final raw in rawFolders) {
+      final normalized = PathValidator.normalizeTemplateFolder(raw);
+      if (normalized.isEmpty) continue;
+      folders.add(normalized);
+      if (normalized != raw.trim()) {
+        rewrites[raw.trim()] = normalized;
+      }
+    }
 
     if (folders.isEmpty) {
       printer.error('At least one folder path is required');
       return null;
+    }
+
+    if (rewrites.isNotEmpty) {
+      print('');
+      printer.info(
+          'Rewrote ${rewrites.length} path(s) to be relative to lib/features/{feature_name}/:');
+      rewrites.forEach((original, normalized) {
+        print(CliColors.dim('   "$original" → "$normalized"'));
+      });
     }
 
     // Validate folder paths
@@ -311,7 +340,10 @@ class SaveTemplateCommand extends BaseCommand {
             '📝 Enter path for state management (e.g., presentation/{STATE_MANAGEMENT}):'));
         final smPath = userInput.prompt('> ');
         if (smPath != null && smPath.isNotEmpty) {
-          folders.add(smPath);
+          final normalized = PathValidator.normalizeTemplateFolder(smPath);
+          if (normalized.isNotEmpty) {
+            folders.add(normalized);
+          }
         }
       }
     }

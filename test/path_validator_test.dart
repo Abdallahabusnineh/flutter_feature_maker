@@ -37,4 +37,45 @@ void main() {
       expect(PathValidator.validatePath('data//models'), isNotNull);
     });
   });
+
+  group('PathValidator.normalizeTemplateFolder', () {
+    test('leaves an already-relative path untouched', () {
+      expect(PathValidator.normalizeTemplateFolder('data/models'), 'data/models');
+      expect(PathValidator.normalizeTemplateFolder('presentation/{STATE_MANAGEMENT}'),
+          'presentation/{STATE_MANAGEMENT}');
+    });
+
+    test('strips lib/features/<name>/ prefix from pasted full paths', () {
+      expect(PathValidator.normalizeTemplateFolder('lib/features/user/data/models'),
+          'data/models');
+      expect(
+          PathValidator.normalizeTemplateFolder(
+              'lib/features/user/presentation/{STATE_MANAGEMENT}'),
+          'presentation/{STATE_MANAGEMENT}');
+    });
+
+    test('strips features/<name>/ prefix without a leading lib/', () {
+      expect(PathValidator.normalizeTemplateFolder('features/auth/domain/entities'),
+          'domain/entities');
+    });
+
+    test('trims whitespace, leading/trailing and double slashes', () {
+      expect(PathValidator.normalizeTemplateFolder('  data/models  '), 'data/models');
+      expect(PathValidator.normalizeTemplateFolder('/data/models/'), 'data/models');
+      expect(PathValidator.normalizeTemplateFolder('data//models'), 'data/models');
+    });
+
+    test('reduces the feature root itself to empty', () {
+      expect(PathValidator.normalizeTemplateFolder('lib/features/user'), '');
+    });
+
+    test('normalizeTemplateFolders drops entries that reduce to empty', () {
+      final result = PathValidator.normalizeTemplateFolders([
+        'lib/features/user/data/models',
+        'lib/features/user', // feature root -> dropped
+        'domain/entities',
+      ]);
+      expect(result, ['data/models', 'domain/entities']);
+    });
+  });
 }

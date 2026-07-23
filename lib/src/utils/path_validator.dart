@@ -58,6 +58,49 @@ class PathValidator {
     return null;
   }
 
+  /// Normalize a user-entered template folder path so it is relative to the
+  /// feature root (`lib/features/<feature_name>/`).
+  ///
+  /// Template folders are meant to be relative (e.g. `data/models`), but users
+  /// often paste full paths copied from an existing feature such as
+  /// `lib/features/user/data/models`. This trims surrounding whitespace,
+  /// collapses/strips stray slashes, and removes a leading `lib/` and
+  /// `features/<name>/` prefix. Returns an empty string when nothing remains
+  /// (e.g. the feature root itself), which callers should drop.
+  static String normalizeTemplateFolder(String path) {
+    final segments = path
+        .trim()
+        .split('/')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+
+    if (segments.isEmpty) return '';
+
+    // Strip a leading `lib/`.
+    if (segments.first == 'lib') {
+      segments.removeAt(0);
+    }
+    // Strip a leading `features/<feature_name>/`.
+    if (segments.isNotEmpty && segments.first == 'features') {
+      segments.removeAt(0); // 'features'
+      if (segments.isNotEmpty) {
+        segments.removeAt(0); // the concrete feature name
+      }
+    }
+
+    return segments.join('/');
+  }
+
+  /// Normalize a list of template folder paths, dropping any that reduce to an
+  /// empty path (e.g. the feature root itself).
+  static List<String> normalizeTemplateFolders(List<String> paths) {
+    return paths
+        .map(normalizeTemplateFolder)
+        .where((p) => p.isNotEmpty)
+        .toList();
+  }
+
   /// Validates a folder path and returns an error message if invalid
   /// Returns null if the path is valid
   static String? validatePath(String path) {
